@@ -8,7 +8,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Q); threading.Thread(target=srv.serve_forever,daemon=True).start()
 PAGE='<body style="margin:0"><link rel=stylesheet href="/fonts/barlow.css"><script type="module">await document.fonts.load("700 20px Barlow");await import("/art/icon.js")</script>'
 N=1536
-V={'app':([0,5,60],[0,3.6,0],20.5),'tab':([0,5,60],[0,4.3,0],18.8)}
+V={'app':([0,5,60],[0,5.9,0],21.5),'tab':([0,5,60],[0,5.9,0],19.2)}
 def save(im,name,n,rad=0):
     o=cv2.resize(im,(n,n),interpolation=cv2.INTER_AREA)
     if n<100: o=np.clip(o+(o-cv2.GaussianBlur(o,(0,0),.7))*.6,0,1)
@@ -23,11 +23,9 @@ with sync_playwright() as p:
     for n,(c,t,f) in V.items():
         A,B=[cv2.imdecode(np.frombuffer(base64.b64decode(g.evaluate('a=>shot(...a)',[N,c,t,f,'#c8140c',m]).split(',')[1]),np.uint8),-1).astype(np.float32)/255 for m in(False,True)]
         y,x=np.mgrid[0:N,0:N].astype(np.float32)/N; d=np.hypot((x-.5)*1.0,(y-.45)*1.25)
-        bg=np.array([.045,.04,.045],np.float32)+np.exp(-(d/.36)**2)[...,None]*np.array([.10,.16,.52],np.float32)*.95  # warm red glow behind the car (B,G,R)
-        if n=='tab': bg=np.array([.93,.93,.92],np.float32)-np.clip(y-.45,0,1)[...,None]*.55-np.exp(-((y-.735)/.035)**2-((x-.5)/.36)**4)[...,None]*.6; bg=np.clip(bg,0,1)*np.ones((N,N,1),np.float32)
-        else: bg=bg-np.exp(-((y-.7)/.02)**2-((x-.5)/.4)**4)[...,None]*.1  # shadow under the bumper
+        bg=np.array([.045,.04,.045],np.float32)+np.exp(-(d/.36)**2)[...,None]*np.array([.10,.16,.52],np.float32)*(.95 if n=='app' else 1.5)  # warm red glow behind the car (B,G,R)
         r=cv2.GaussianBlur(B,(0,0),5,sigmaY=12); fade=np.clip(1-(y-.62)/.3,0,1)[...,None]*(.42 if n=='app' else 0); im=bg*(1-r[...,3:]*(.85 if n=='app' else 0))+r[...,:3]*fade*r[...,3:]
-        im=im*(1-A[...,3:])+A[...,:3]*A[...,3:]; gl=np.clip(im-.8,0,1)*A[...,3:]*(n=='app'); im=im+sum(cv2.GaussianBlur(gl,(0,0),q)*k for q,k in((10,.5),(34,.7),(90,.9)))*np.array([.8,.92,1],np.float32); lum=im.mean(2,keepdims=True); im=lum+(im-lum)*1.12; im=np.clip(im,0,1)
-        if n=='app': [save(im,f'icon-gt-{s}',s) for s in(512,192,180)]
-        else: save(im,'icon-gt-tab',96,.2); save(im,'/tmp/ic/t32.png',32,.2); save(im,'/tmp/ic/t16.png',16,.2); save(im,'/tmp/ic/t512.png',512)
+        im=im*(1-A[...,3:])+A[...,:3]*A[...,3:]; gl=np.clip(im-.8,0,1)*A[...,3:]; im=im+sum(cv2.GaussianBlur(gl,(0,0),q)*k for q,k in((10,.5),(34,.7),(90,.9)))*np.array([.8,.92,1],np.float32); lum=im.mean(2,keepdims=True); im=lum+(im-lum)*1.12; im=np.clip(im,0,1)
+        if n=='app': [save(im,f'icon-gear-{s}',s) for s in(512,192,180)]
+        else: save(im,'icon-gear-tab',96,.2); save(im,'/tmp/ic/t32.png',32,.2); save(im,'/tmp/ic/t16.png',16,.2); save(im,'/tmp/ic/t512.png',512)
     b.close()
