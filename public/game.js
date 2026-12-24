@@ -113,6 +113,6 @@ export function makeGame(api) {
     const skip = w.querySelector('#skip'), tm = setTimeout(() => skip.hidden = false, 9000); skip.onclick = () => { J.hints++; if (kind === 'raise') api.lift(1); done(); }; clean = () => { clearTimeout(tm); api.pickNext(null); api.hands.stop(); };
     const retry = () => { snd.play('wrong'); J.slips += .5; const p = w.querySelector('.say span'); if (p) p.textContent = LINES.short; };
     if (kind === 'check' || !part) { w.querySelector('#hit')?.addEventListener('click', done); api.pickNext(() => { snd.play('hint'); done(); }); } else { if (kind === 'raise') api.fly('all'); else if (spot(text) === part) api.lookAt(part); api.hands.start({ kind, text, part, act, job: J.j.id, done, retry, code: JSON.stringify(J.j).match(/P0\w{3}/)?.[0] }); } };
-  { const s = cloud.open() || cloud.solo(); if (s) S = s; pending = !!S.job; deal(); G.hud(); if (cloud.name) cloud.pull(); }
+  { const s = cloud.open() || cloud.solo(); if (s) S = s; pending = !!S.job; deal(); G.hud(); cloud.fresh = cloud.name ? cloud.pull() : null; }
   return G;
 }

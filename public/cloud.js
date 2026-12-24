@@ -1,5 +1,6 @@
 // Online saves. A player signs in with a name; the save lives in Supabase (carworkshop_players) and a copy stays on the device for offline play.
-const API = 'https://pztjuavctfjvpcwisofa.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_F5zNLiEqhukVIwV0KAQxtg_FqTu4E1s'; // this key is meant to be public
+const API = 'https://pztjuavctfjvpcwisofa.supabase.co/rest/v1/rpc/', ROUTES = location.hostname.endsWith('netlify.app') ? ['/db/rpc/', API] : [API], // through this site first (netlify.toml): some kids' tablets block supabase.co
+  KEY = 'sb_publishable_F5zNLiEqhukVIwV0KAQxtg_FqTu4E1s'; // this key is meant to be public
 const TEST = location.hostname === 'car-workshop-game.netlify.app' ? '' : 't~'; // previews and local copies never touch the real players
 const num = (v, d = 0) => Number.isFinite(+v) ? Math.round(+v) : d, copy = o => JSON.parse(JSON.stringify(o)), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 export const keyOf = n => n.trim().replace(/\s+/g, ' ').toLowerCase(), FRESH = () => ({ money: 300, tools: [], done: {}, count: 0, seen: 0, job: null, fin: {}, av: '' });
@@ -23,7 +24,8 @@ export function merge(base, mine, theirs, price = () => 0) {
 }
 
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-async function rpc(fn, body, keepalive = false) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(API + fn, { method: 'POST', keepalive, signal: c.signal, headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw Error('save server ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function rpc(fn, body, keepalive) { let err; for (let i = 0; i < ROUTES.length; i++) { try { return await rpc1(ROUTES[0], fn, body, keepalive); } catch (e) { err = e; ROUTES.push(ROUTES.shift()); } } throw err; }
+async function rpc1(base, fn, body, keepalive = false) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(base + fn, { method: 'POST', keepalive, signal: c.signal, headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw Error('save server ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 
 export function makeCloud({ price, apply, status }) {
   let R = null, timer = 0, busy = false, wait = 4000, state = ''; // R = { k, name, S, base, rev, log, sent, dirty }
@@ -38,7 +40,7 @@ export function makeCloud({ price, apply, status }) {
   }
   async function pull() { const r = R; if (!r || busy) return; try { const a = await rpc('carworkshop_load', { p_name: TEST + r.k }); if (r !== R || busy) return; if (a && a.rev !== r.rev) take(a); if (!a) r.dirty = true; show(R.dirty ? 'saving' : 'saved'); if (R.dirty) push(); } catch { if (r === R) show('waiting'); } }
   const use = rec => { R = rec; R.S = tidy(R.S); put('cw:players', [{ k: R.k, name: R.name }, ...list().filter(p => p.k !== R.k)].slice(0, 8)); put('cw:cur', R.k); store(); state = ''; show(R.dirty ? 'saving' : 'saved'); return copy(R.S); };
-  addEventListener('online', () => R?.dirty ? push() : pull()); addEventListener('pagehide', () => push(true)); document.addEventListener('visibilitychange', () => document.hidden ? push(true) : pull());
+  addEventListener('online', () => R?.dirty ? push() : pull()); addEventListener('pagehide', () => push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); }); // coming back: resume.js
   return {
     get name() { return R?.name; }, get key() { return R?.k; }, get state() { return state; }, list, pull,
     open() { const k = get('cw:cur'), r = k && get('cw:p:' + k); return r?.k ? use({ log: [], sent: [], ...r }) : null; }, // last player on this device

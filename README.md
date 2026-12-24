@@ -21,6 +21,7 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 | `look.css`, `icons.js` | The look of the game and every icon |
 | `img/` | Landing page and tool pictures, drawn by the scripts in `art/` from the game's own 3D models |
 | `cloud.js` | Sign-in by name, online saves, offline play, joining saves from two devices |
+| `resume.js` | Loads the page again whenever the player comes back to the game, so the newest save and version are always on screen |
 | `sound.js` | Sound effects and the voice player |
 | `say.json`, `say-*.mp3` | Recorded voices. `say.json` finds a clip by a hash of its text, so changed text needs a new recording |
 

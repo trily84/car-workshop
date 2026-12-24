@@ -12,6 +12,7 @@ import { makeBook, jobsFor } from './book.js';
 import { ico } from './icons.js';
 import { makeHands } from './hands.js';
 import { MAKES, badgeSvg } from './badge.js';
+import { onReturn } from './resume.js';
 import { picOf } from './players.js';
 import { INFO, SYS, base, CIRCUIT_PARTS } from './data.js';
 const $ = q => document.querySelector(q), stage = $('#stage'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -198,7 +199,12 @@ function goHome() { game.pause(); voice.hush(); if (bay?.running) { bay.running 
 $('#home').onclick = () => { snd.play('tap'); goHome(); };
 $('#splash').onclick = e => { const b = e.target.closest('button'); if (!b) return; snd.play('tap'); if (b.id === 'sfix') game.begin(); else if (b.id === 'sfree') { $('#splash').hidden = true; panel(); dirty = true; } else if (b.id === 'sstore') game.store(); else if (b.id === 'sbook') book.open(); else if (b.id === 'sav') game.dress(); else if (b.id === 'sme') game.who(); };
 const opened = setInterval(() => { if (!bay || !$('#wait').hidden) return; clearInterval(opened); $('#splash').classList.add('ready'); $('#splash').querySelectorAll('.sbox>.sbtn button,#sme,#sav').forEach(b => b.disabled = false); splash(); }, 100);
-game.who();
+/* coming back to the game loads it again (resume.js), then opens the same job or the player's own garage with the newest save */
+const again = () => game.cloud.pull();
+onReturn({ short: again, offline: again, before() { try { sessionStorage.setItem('cw:back', game.active ? 'job' : 'home'); } catch { } }, cover() { voice.hush(); const d = document.createElement('div'); d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:700 26px/1.2 Barlow,Arial,sans-serif'; d.textContent = 'Opening your garage…'; (document.querySelector('dialog[open]') || document.body).append(d); return () => d.remove(); } });
+let came = null; try { came = sessionStorage.getItem('cw:back'); sessionStorage.removeItem('cw:back'); } catch { }
+if (came && game.cloud.name) picking(false), Promise.race([game.cloud.fresh, new Promise(f => setTimeout(f, 5000))]).then(function go() { if (!bay || !$('#wait').hidden || !$('#splash').classList.contains('ready')) return setTimeout(go, 100); if (came === 'job' && !game.active && !$('#splash').hidden && game.info().wait) game.begin(); });
+else game.who();
 setTimeout(() => voice.load(), 300);
 document.addEventListener('visibilitychange', () => { if (snd.ctx) document.hidden ? snd.ctx.suspend() : snd.ctx.resume(); });
 addEventListener('hashchange', () => { const k = location.hash.slice(1); if (SPECS[k] && k !== key) load(k); });
