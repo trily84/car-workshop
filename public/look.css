@@ -79,3 +79,4 @@ em{font-style:normal}.steps em,.tiles em,.chips.col em{position:absolute;right:-
 .mk{flex:none;vertical-align:middle}#ticket span .mk{margin-right:6px}.make{display:flex;align-items:center;gap:10px;font:700 22px var(--head);color:var(--soft);margin:0 0 4px!important}
 @media(min-width:900px) and (min-height:561px){.opts{flex-wrap:wrap;overflow:visible}.mini{width:64px;height:64px}.mini .face{width:58px;height:58px}}
 @media(min-aspect-ratio:9/10) and (max-aspect-ratio:8/5){#splash img{object-position:26% 60%}#splash h1{font-size:clamp(72px,9vw,120px)}#splash.pick h1{font-size:clamp(52px,7vw,84px)}}
+#tagbtn{display:none}.job #tagbtn{display:inline-flex;position:absolute;right:12px;top:16px;z-index:3;min-height:44px;padding:6px 14px;background:#1d1f22f2;border-color:#55595f;color:#fff}@media(max-width:620px),(max-height:560px){.job #tagbtn{right:8px;top:10px;padding:4px 10px;font-size:15px}}
