@@ -6,7 +6,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def translate_path(s,p): p=p.split('?')[0]; return ROOT+p if p.startswith('/art/') else ROOT+'/public'+p
     def log_message(s,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Q); threading.Thread(target=srv.serve_forever,daemon=True).start()
-PAGE='<body style="margin:0"><link rel=stylesheet href="/fonts/barlow.css"><script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/addons/"}}</script><script type="module">await document.fonts.load("700 20px Barlow");await import("/art/splash.js")</script>'
+PAGE='<body style="margin:0"><link rel=stylesheet href="/fonts/barlow.css"><script type="importmap">{"imports":{"three":"/lib/three/three.module.min.js","three/addons/":"/lib/addons/"}}</script><script type="module">await document.fonts.load("700 20px Barlow");await import("/art/splash.js")</script>'
 V={'wide':(2400,1350,[-25,7.2,50],[-13.5,12.2,-8],33),'tall':(1200,1950,[-27,8.5,62],[-.6,11,-8],46)}
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(); g.set_default_timeout(400000); g.on('pageerror',lambda e:print('ERR',str(e)[:400]))

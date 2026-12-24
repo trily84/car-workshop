@@ -1,8 +1,8 @@
 // Shared modelling kit: materials, geometry helpers and part bookkeeping.
 // Units: 1 = 10 cm. +Y up, +Z front of car, +X driver side (left-hand drive).
-import * as THREE from './vendor/three/three.module.min.js';
-import { RoundedBoxGeometry } from './vendor/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './lib/three/three.module.min.js';
+import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 export { THREE };
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PI = Math.PI;

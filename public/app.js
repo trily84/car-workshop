@@ -1,6 +1,6 @@
 import { THREE, V, hose, twin, DIRT } from './kit.js';
-import { OrbitControls } from './vendor/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from './lib/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from './lib/addons/environments/RoomEnvironment.js';
 import { SPECS, buildBay } from './bay.js';
 import { TAIL } from './rear.js';
 import { buildGarage } from './garage.js';
