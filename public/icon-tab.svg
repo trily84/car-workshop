@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffb000"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".45" stop-color="#e2321c"/><stop offset="1" stop-color="#9c1710"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7d4f"/><stop offset="1" stop-color="#d42c18"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f8ba0"/><stop offset=".5" stop-color="#22303c"/><stop offset="1" stop-color="#111a22"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d979f"/><stop offset=".35" stop-color="#fbfdfe"/><stop offset=".7" stop-color="#c3ccd2"/><stop offset="1" stop-color="#7d8890"/></linearGradient>
+<radialGradient id="l"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe9a8"/></radialGradient></defs><rect width="512" height="512" rx="104" fill="url(#bg)"/><g transform="translate(256 262) scale(1.08) translate(-256 -318)"><g stroke="#17181a" stroke-width="15" stroke-linejoin="round" stroke-linecap="round">
+<path d="M64 372h84v56a18 18 0 0 1-18 18H88a24 24 0 0 1-24-24zM448 372h-84v56a18 18 0 0 0 18 18h42a24 24 0 0 0 24-24z" fill="#2b2d30"/>
+<path d="M146 268c10-42 26-72 44-82 26-13 106-13 132 0 18 10 34 40 44 82z" fill="url(#roof)"/>
+<path d="M170 266c8-30 20-50 33-57 24-9 82-9 106 0 13 7 25 27 33 57z" fill="url(#g)"/>
+<path d="M132 262c-22-8-46-6-58 2-7 6-2 20 12 21l40 1zM380 262c22-8 46-6 58 2 7 6 2 20-12 21l-40 1z" fill="#e2321c"/>
+<path d="M256 254c70 0 118 6 146 20 34 16 58 40 62 70 3 24-2 48-12 60-8 9-20 12-36 12H96c-16 0-28-3-36-12-10-12-15-36-12-60 4-30 28-54 62-70 28-14 76-20 146-20z" fill="url(#r)"/><path d="M76 322l84 22-14 26-66-10zM436 322l-84 22 14 26 66-10z" fill="#fff"/><path d="M178 376h156l-20 40H198z" fill="#17181a"/></g></g></svg>
