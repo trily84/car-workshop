@@ -48,6 +48,26 @@ const grime = tex(256, i => { const v = Math.min(255, 150 + gn[i] * 52); return 
 const dirt = tex(256, i => { const v = Math.min(255, 178 + gn[i] * 42); return [v, v * .985, v * .96]; }, true);
 
 const mat = (color, metalness, roughness, o = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, vertexColors: true, ...o });
+/* ---------- dirt: road mud that climbs from the bottom, dust that settles on top, oily grime in patches ---------- */
+export const DIRT = { car: { value: .8 } }; // how dirty the car on the lift is, 0 to 1
+export function soil(m, o = {}) {
+  const u = { gMud: { value: o.mud ?? 0 }, gLow: { value: o.low ?? -4 }, gTop: { value: o.top ?? 0 }, gDust: { value: o.dust ?? 0 }, gOil: { value: o.oil ?? 0 }, gScale: { value: o.scale ?? .8 }, gCar: o.car ? DIRT.car : { value: 1 } };
+  m.userData.grime = 1; m.customProgramCacheKey = () => 'soil'; m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGr; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGr = position; vUp = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGr; varying float vUp; uniform float gMud, gLow, gTop, gDust, gOil, gScale, gCar; float grD = 0.;
+float gh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float gn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(gh(i), gh(i + vec3(1,0,0)), f.x), mix(gh(i + vec3(0,1,0)), gh(i + vec3(1,1,0)), f.x), f.y), mix(mix(gh(i + vec3(0,0,1)), gh(i + vec3(1,0,1)), f.x), mix(gh(i + vec3(0,1,1)), gh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float gf(vec3 p){ return gn(p) * .55 + gn(p * 2.3 + 7.) * .28 + gn(p * 5.7 + 3.) * .17; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 q = vGr * gScale; float a = gf(q), b = gf(q * 3.1 + 11.), fine = gn(q * 17.);
+  float h = clamp((gTop - vGr.y + (a - .5) * (gTop - gLow) * .95) / max(.01, gTop - gLow), 0., 1.), mud = gMud * gCar * smoothstep(.02, .62, h) * (.3 + .7 * smoothstep(.3, .56, b)) + gMud * gCar * .8 * smoothstep(.8, .87, fine) * smoothstep(-.1, .5, h);
+  float dust = gDust * gCar * smoothstep(.25, .75, a) * (.45 + .55 * clamp(vUp, 0., 1.)), oil = gOil * smoothstep(.44, .62, a * .7 + b * .3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.047, .032, .02), oil); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30, .245, .175), dust); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.125, .1, .072), vec3(.215, .178, .13), fine), clamp(mud, 0., .94)); grD = clamp(mud + dust * .8, 0., 1.); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .93, grD);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - grD * .9;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1. - grD;\n#endif'); };
+  return m;
+}
+export const twin = m => { const k = m.clone(); if (m.userData.grime) { k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; } return k; }; // clone() forgets the dirt
 export const M = {
   cast: mat(0xb4b6b8, .85, .62, { normalMap: castN, normalScale: new THREE.Vector2(.7, .7), roughnessMap: grime, map: dirt }),
   castDark: mat(0x75787b, .8, .62, { normalMap: castN, normalScale: new THREE.Vector2(.4, .4), roughnessMap: grime, map: dirt }),
@@ -74,6 +94,7 @@ export const M = {
   glass: mat(0xe9eef0, 0, .06, { transparent: true, opacity: .35, clearcoat: 1 }),
   fins: null
 };
+for (const k of ['cast', 'castDark', 'iron', 'alu', 'shield']) soil(M[k], { oil: .72, dust: .12, scale: .75 }); for (const k of ['black', 'plastic', 'plastic2', 'satin', 'grey', 'red', 'blue']) soil(M[k], { oil: .3, dust: .2, scale: .8 }); soil(M.rubber, { dust: .5, scale: .8 }); for (const k of ['steel', 'zinc', 'hot']) soil(M[k], { oil: .42, scale: 1.3 });
 { // radiator fin pattern
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   x.fillStyle = '#15171a'; x.fillRect(0, 0, 128, 128);

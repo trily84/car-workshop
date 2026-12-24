@@ -14,6 +14,8 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 | `book.js` | Repair guide inside the game |
 | `data.js` | Text for each part |
 | `engine.js`, `bay.js`, `body.js`, `rear.js`, `cabin.js`, `garage.js`, `kit.js` | 3D models |
+| `hands.js` | Repair work done on the car: wrench, torque wrench, brush, jug, plugs, lift and so on |
+| `faces.js` | Customer portraits |
 | `wiring.js` | Electrical circuits |
 | `look.css`, `icons.js` | The look of the game and every icon |
 | `img/` | Landing page and tool pictures, drawn by the scripts in `art/` from the game's own 3D models |
@@ -21,6 +23,6 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 | `sound.js` | Sound effects and the voice player |
 | `say.json`, `say-*.mp3` | Recorded voices. `say.json` finds a clip by a hash of its text, so changed text needs a new recording |
 
-Progress is saved online by player name, in the Supabase table `carworkshop_players` (functions `carworkshop_load` and `carworkshop_save`), with a copy on the device for offline play. There is no password: anyone with the address and a player's name can open that save. Any address other than car-workshop-game.netlify.app saves under `t~name`, apart from the real players. The key in `cloud.js` is Supabase's publishable key, which is meant to be public.
+Progress is saved online by player name, in the Supabase table `carworkshop_players` (functions `carworkshop_list`, `carworkshop_load` and `carworkshop_save`; the login page lists every player's first name), with a copy on the device for offline play. There is no password: anyone with the address and a player's name can open that save. Any address other than car-workshop-game.netlify.app saves under `t~name`, apart from the real players. The key in `cloud.js` is Supabase's publishable key, which is meant to be public.
 
 The hourly database backup includes this table. To restore one player: `select backup.restore_player('carworkshop', 'Name');`

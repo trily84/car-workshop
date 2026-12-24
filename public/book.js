@@ -1,6 +1,7 @@
 // The in-game repair manual: he searches by symptom, sound, part or code. Hints stay closed until tapped.
 import { JOBS, GROUPS } from './jobs.js';
-import { spk, para } from './game.js';
+import { spk, para, pic } from './game.js';
+import { ico } from './icons.js';
 const LV = ['', 'Easy', 'Medium', 'Expert'], E = { i4: 'I4', i6: 'I6', v6: 'V6', v8: 'V8', v12: 'V12' }, on = (j, k) => j.cars.split(' ').includes(k);
 const text = Object.fromEntries(JOBS.map(j => [j.id, [j.name, j.says, j.group, j.cause, j.fix, j.tools, j.clues, j.tests, j.parts].flat(3).join(' ').toLowerCase()]));
 export const jobsFor = (part, key) => JOBS.filter(j => on(j, key) && j.fix.includes(part));
@@ -10,14 +11,14 @@ export function makeBook({ snd, voice, engine, showPart, onOpen }) {
   const quiet = () => { playing++; snd.stop('sym'); clearTimeout(snd.tm); voice.hush(); const b = $('#bplay'); if (b) b.textContent = 'Play the sound'; };
   function list() {
     const q = $('#bq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), g = $('#bg').value, k = $('#be').checked ? engine() : null, hits = JOBS.filter(j => q.every(w => text[j.id].includes(w)) && (!g || j.group === g) && (!k || on(j, k)));
-    $('#blist').innerHTML = GROUPS.map(n => { const h = hits.filter(j => j.group === n); return h.length ? `<h3>${n}</h3>${h.map(j => `<button data-j="${j.id}" aria-current="${j.id === cur}"><b>${j.name}</b><span>${j.says}</span></button>`).join('')}` : ''; }).join('') || '<p class="none">Nothing found. Try one word, like “squeal”, “hot” or “P0301”.</p>';
+    $('#blist').innerHTML = GROUPS.map(n => { const h = hits.filter(j => j.group === n); return h.length ? `<h3 class="chap">${ico('g' + GROUPS.indexOf(n), 30)}${n}</h3>${h.map(j => `<button data-j="${j.id}" aria-current="${j.id === cur}">${ico('g' + GROUPS.indexOf(n), 26)}<b>${j.name}</b><span>${j.says}</span></button>`).join('')}` : ''; }).join('') || '<p class="none">Nothing found. Try one word, like “squeal”, “hot” or “P0301”.</p>';
     $('#bel').textContent = `Only my ${E[engine()]}`;
   }
   function page(id) {
     quiet(); cur = id; const j = JOBS.find(j => j.id === id), dl = a => a.map(([x, y]) => `<li class="rd"><span><b>${x}:</b> ${y}</span>${spk(`${x}: ${y}`)}</li>`).join('');
-    $('#bpage').innerHTML = `<button id="bback">Back to the list</button><p class="lv">${j.group}, ${LV[j.level].toLowerCase()}</p><h2 class="rd"><span>${j.name}</span>${spk('', 'j_' + id)}</h2><p class="says rd"><span>“${j.says}”</span>${spk('', 's_' + id)}</p><div class="acts"><button id="bplay">Play the sound</button><button id="bshow">Show me the part</button></div>
-<h3>What to look for</h3><ul>${dl(j.clues)}</ul><h3>Tests that prove it</h3><ul>${dl(j.tests)}</ul><h3>A wrong guess to avoid</h3>${para(j.trap)}<h3>What went wrong</h3>${para(j.cause)}<h3>Tools</h3><p>${j.tools.join(', ')}</p><h3>Parts</h3><p>${j.parts.map(p => `${p[0]} $${p[1]}`).join(', ')}</p>
-<h3>How to fix it</h3><ol>${j.steps.map(s => `<li><span class="rd"><span>${s[0]}</span>${spk(s[0])}</span><details><summary>Hint</summary>${para(s[1])}</details></li>`).join('')}</ol><p class="safe">On a real car, always work with an adult.</p>`;
+    $('#bpage').innerHTML = `<button id="bback">Back to the list</button><p class="lv">${ico('g' + GROUPS.indexOf(j.group), 30)}${j.group}, ${LV[j.level].toLowerCase()}</p><h2 class="rd"><span>${j.name}</span>${spk('', 'j_' + id)}</h2><p class="says rd"><span>“${j.says}”</span>${spk('', 's_' + id)}</p><div class="acts"><button id="bplay">Play the sound</button><button id="bshow">${ico('look', 20)}Show me the part</button></div>
+<h3 class="sec">${ico('look', 26)}What to look for</h3><ul>${dl(j.clues)}</ul><h3 class="sec">${ico('test', 26)}Tests that prove it</h3><ul>${dl(j.tests)}</ul><h3 class="sec">${ico('warn', 26)}A wrong guess to avoid</h3>${para(j.trap)}<h3 class="sec">${ico('bulb', 26)}What went wrong</h3>${para(j.cause)}<h3 class="sec">${ico('store', 26)}Tools</h3><div class="kit">${j.tools.filter(t => pic(t)).map(t => `<figure>${pic(t)}<figcaption>${t}</figcaption></figure>`).join('')}</div><p>${j.tools.filter(t => !pic(t)).join(', ')}</p><h3 class="sec">${ico('parts', 26)}Parts</h3><p>${j.parts.map(p => `${p[0]} $${p[1]}`).join(', ')}</p>
+<h3 class="sec">${ico('list', 26)}How to fix it</h3><ol>${j.steps.map(s => `<li><span class="rd"><span>${s[0]}</span>${spk(s[0])}</span><details><summary>Hint</summary>${para(s[1])}</details></li>`).join('')}</ol><p class="safe">On a real car, always work with an adult.</p>`;
     $('#bpage').scrollTop = 0; d.classList.add('open1'); d.querySelectorAll('#blist button').forEach(b => b.setAttribute('aria-current', b.dataset.j === id));
   }
   d.addEventListener('click', e => {

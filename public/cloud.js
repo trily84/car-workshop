@@ -42,13 +42,17 @@ export function makeCloud({ price, apply, status }) {
     get name() { return R?.name; }, get key() { return R?.k; }, get state() { return state; }, list, pull,
     open() { const k = get('cw:cur'), r = k && get('cw:p:' + k); return r?.k ? use({ log: [], sent: [], ...r }) : null; }, // last player on this device
     find: name => rpc('carworkshop_load', { p_name: TEST + keyOf(name) }), // null when the name is new; throws when offline
+    async players() { // everyone who has a garage: newest save first, with this device's own copies filled in
+      const mine = list().map(p => { const r = get('cw:p:' + p.k), S = tidy(r?.S); return { k: p.k, name: p.name, money: S.money, count: S.count, tools: S.tools.length, job: S.job?.id, at: r?.at || 0, here: 1, waiting: !!r?.dirty }; }); let all = [], ok = true;
+      try { all = (await rpc('carworkshop_list', { p_test: !!TEST })).map(p => ({ k: keyOf(String(p.name)), name: String(p.name), money: num(p.money, 300), count: num(p.count), tools: num(p.tools), job: p.job, at: Date.parse(p.at) || 0 })); } catch { ok = false; }
+      const out = new Map(all.map(p => [p.k, p])); for (const m of mine) if (!out.has(m.k) || m.waiting) out.set(m.k, { ...m, at: Math.max(m.at, out.get(m.k)?.at || 0) }); return { ok, players: [...out.values()].sort((a, b) => b.at - a.at) }; },
     known: k => !!get('cw:p:' + k),
     signIn(name, them) { // progress made on this device before signing in moves to this player
       const k = keyOf(name), old = get('cw:p:' + k), solo = get('carworkshop'), had = solo && (solo.count || solo.tools?.length || solo.job || num(solo.money, 300) !== 300); let r = old ? { log: [], sent: [], ...old } : { k, name: name.trim().replace(/\s+/g, ' '), S: FRESH(), base: FRESH(), rev: 0, log: [], sent: [], dirty: !them };
       if (them && !old) { const s = tidy(them.data); r = { ...r, name: them.name, S: s, base: s, rev: them.rev, log: Array.isArray(them.data.log) ? them.data.log : [], dirty: false }; }
       if (had) { r.S = merge(FRESH(), solo, r.S, price); r.dirty = true; } put('carworkshop', null); const S = use(r); old && !r.dirty ? pull() : push(); return S; },
     leave() { push(true); R = null; put('cw:cur', null); state = ''; },
-    commit(S) { S = tidy(S); if (!R) return put('carworkshop', S); if (JSON.stringify(S) === JSON.stringify(R.S)) return; R.S = S; R.dirty = true; store(); show('saving'); later(1200); },
+    commit(S) { S = tidy(S); if (!R) return put('carworkshop', S); if (JSON.stringify(S) === JSON.stringify(R.S)) return; R.S = S; R.dirty = true; R.at = Date.now(); store(); show('saving'); later(1200); },
     solo: () => { const s = get('carworkshop'); return s ? tidy(s) : null; },
     get skipped() { return !!get('cw:skip'); }, skip() { put('cw:skip', 1); } };
 }

@@ -1,10 +1,10 @@
 // Five engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
-import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z } from './kit.js';
+import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
 import { buildFront } from './body.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-const paint = color => new THREE.MeshPhysicalMaterial({ color, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, vertexColors: true });
+const paint = color => new THREE.MeshPhysicalMaterial({ color, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, vertexColors: true }), tint = m => (m.userData.paint = m.color.getHex(), soil(m, { car: 1, mud: 1, low: -4.6, top: 2.7, dust: .42, scale: .55 }));
 
 export const SPECS = {
   i4: { name: 'I4', full: '2.5L inline-four', style: 'Toyota-style', angle: 'Upright, sits sideways', order: [1, 3, 4, 2], n: 4, s: 1.08, oil: '0W-20', paint: 0xb3201c, pos: [-1.35, 0, -.55], ry: -PI / 2, banks: [{ tilt: 0, I: 1, cyl: [1, 2, 3, 4] }], front: 4.5, inj: 'Port injection' },
@@ -15,7 +15,7 @@ export const SPECS = {
 };
 
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
-  const R = bay.root, P = paint(c.paint), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
+  const R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
   bay.part(R, 'body', 'body', [0, 0, 0], g => {
     P.side = THREE.DoubleSide; for (const e of [-1, 1]) hose(g, M.rubber, [[e * 5.68, 4.42, back], [e * 5.68, 4.45, 0], [e * 5.66, 4.4, F - .4]], .09, { seg: 10 }); // hood seal
     for (const e of [-1, 1]) {
