@@ -3,12 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Car workshop">
 <link rel="stylesheet" href="fonts/barlow.css">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#1b1c1d);--band:light-dark(#c4261a,#7d1a12);--tint:light-dark(#efede6,#29292a);--ink:light-dark(#1a1b1c,#f0efeb);--soft:light-dark(#5a5b5b,#b3b2ad);--line:light-dark(#d2d0c8,#444546);--red:light-dark(#c4261a,#ff7a64)}
+<style>/* light and dark colors as plain variables: light-dark() needs iPadOS 17.5 */
+:root{--g0:#fbfaf7;--g1:#c4261a;--g2:#efede6;--g3:#1a1b1c;--g4:#5a5b5b;--g5:#d2d0c8;--g6:#c4261a;--g7:#fff}@media(prefers-color-scheme:dark){:root{--g0:#1b1c1d;--g1:#7d1a12;--g2:#29292a;--g3:#f0efeb;--g4:#b3b2ad;--g5:#444546;--g6:#ff7a64;--g7:#1b1c1d}}:root[data-theme=light]{--g0:#fbfaf7;--g1:#c4261a;--g2:#efede6;--g3:#1a1b1c;--g4:#5a5b5b;--g5:#d2d0c8;--g6:#c4261a;--g7:#fff}:root[data-theme=dark]{--g0:#1b1c1d;--g1:#7d1a12;--g2:#29292a;--g3:#f0efeb;--g4:#b3b2ad;--g5:#444546;--g6:#ff7a64;--g7:#1b1c1d}
+
+:root{color-scheme:light dark;--bg:var(--g0);--band:var(--g1);--tint:var(--g2);--ink:var(--g3);--soft:var(--g4);--line:var(--g5);--red:var(--g6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"DIN Alternate",Arial,sans-serif;overflow-x:clip}
 .w{max-width:1100px;margin:auto;padding-inline:max(16px,3vw)}h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 10px}h2{font-size:28px;line-height:1.1;margin:40px 0 10px}h3{font-size:16px;margin:0 0 4px}
-button,select,input{font:600 16px/1.2 Barlow,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 14px}button{cursor:pointer}button.on{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b1c1d)}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button,select,input{font:600 16px/1.2 Barlow,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 14px}button{cursor:pointer}button.on{background:var(--red);border-color:var(--red);color:var(--g7)}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>

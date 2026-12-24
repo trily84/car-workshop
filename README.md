@@ -28,3 +28,7 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 Progress is saved online by player name, in the Supabase table `carworkshop_players` (functions `carworkshop_list`, `carworkshop_load` and `carworkshop_save`; the login page lists every player's first name), with a copy on the device for offline play. There is no password: anyone with the address and a player's name can open that save. Any address other than car-workshop-game.netlify.app saves under `t~name`, apart from the real players. The key in `cloud.js` is Supabase's publishable key, which is meant to be public.
 
 The hourly database backup includes this table. To restore one player: `select backup.restore_player('carworkshop', 'Name');`
+
+## Older iPads
+
+The family iPad runs iPadOS 16.2, so the game must not need import maps (16.4) or the CSS `light-dark()` function (17.5). Import files by relative path, and use the `--l*` color variables at the top of `index.html`.

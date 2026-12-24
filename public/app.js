@@ -1,6 +1,6 @@
 import { THREE, V, hose, twin, DIRT } from './kit.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from './vendor/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
 import { SPECS, buildBay } from './bay.js';
 import { TAIL } from './rear.js';
 import { buildGarage } from './garage.js';
@@ -21,7 +21,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .5, 320), ctl = new OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true; ctl.minDistance = 4; ctl.maxDistance = 135; ctl.maxPolarAngle = 2.5;
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .85;
-const sun = new THREE.DirectionalLight(0xfff4e4, 3.1); sun.position.set(-9, 20, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(innerWidth > 900 ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -13, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun);
+const sun = new THREE.DirectionalLight(0xfff4e4, 3.1); sun.position.set(-9, 20, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(innerWidth > 900 && navigator.maxTouchPoints < 2 ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -13, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun);
 const rim = new THREE.DirectionalLight(0xbcd3ff, 1.1); rim.position.set(12, 9, -8); scene.add(rim);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); floor.rotation.x = -Math.PI / 2;  floor.receiveShadow = true; scene.add(floor);
 const garage = buildGarage(); scene.add(garage.root);
