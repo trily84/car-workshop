@@ -53,7 +53,7 @@ export function buildCabin(bay, { dz, manual, trimKind }) {
     each(26, i => box(g, HOLE, .34, .03, .1, [-5.8 + i * .464, 4.5, dz + 2.0], [.2, 0, 0], .01)); // windshield defroster
     const hl = at(g, 6.2, 2.75, -1.68, -.2); cyl(hl, PIANO, .42, .12, [0, 0, 0], Z); cyl(hl, SATIN, .3, .3, [0, 0, -.15], Z, .27); box(hl, PIANO, .07, .5, .1, [0, 0, -.32], Y, .02);
     const sb = at(g, 1.78, 2.72, -1.72, -.15); ring(sb, CHROME, .36, .05, [0, 0, -.04]); cyl(sb, PIANO, .33, .14, [0, 0, 0], Z); const st = print(.56, .56, 200, (x, S) => { x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, S, S); x.fillStyle = '#ff5a40'; x.textAlign = 'center'; x.font = `700 40px ${F}`; x.fillText('START', S / 2, 78); x.fillText('ENGINE', S / 2, 122); x.fillText('STOP', S / 2, 166); }); st.position.z = -.08; sb.add(st);
-    for (const e of [-1, 1]) { box(g, LEATHER, 5.2, .14, 1.7, [e * 3.5, bay.eye0 + 1.35, dz - 4.2], [-.25, 0, 0], .06); }
+    for (const e of [-1, 1]) { box(g, LEATHER, 5.2, .14, 1.7, [e * 3.2, bay.eye0 + 1.35, dz - (bay.spec.sport ? 5.9 : 4.2)], [bay.spec.sport ? -.06 : -.25, 0, 0], .06); }
   }, { lab: 1 });
 
   /* air vents */

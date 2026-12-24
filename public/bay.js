@@ -1,5 +1,5 @@
 // Five engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
-import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil } from './kit.js';
+import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil, bake } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
 import { buildFront } from './body.js';
@@ -13,6 +13,9 @@ export const SPECS = {
   v8: { name: 'V8', full: '5.7L V8', style: 'Toyota truck-style', angle: '90° between banks', order: [1, 8, 7, 3, 6, 5, 4, 2], n: 4, s: 1.12, vee: 90, dy: 0, plenum: 3.75, oil: '0W-20', paint: 0x2f3a34, pos: [0, .1, .2], ry: 0, banks: [{ tilt: 45, I: -1, cyl: [1, 3, 5, 7] }, { tilt: -45, I: 1, cyl: [2, 4, 6, 8] }], front: 5.7, inj: 'Port injection' },
   v12: { name: 'V12', full: '5.4L V12', style: 'BMW-style', angle: '60° between banks', order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], n: 6, s: .94, vee: 60, dy: .38, plenum: 4.75, oil: '5W-30', paint: 0x2a2c31, pos: [0, -.55, .25], ry: 0, banks: [{ tilt: -30, I: 1, cyl: [1, 2, 3, 4, 5, 6] }, { tilt: 30, I: -1, cyl: [7, 8, 9, 10, 11, 12] }], front: 5.9, inj: 'Port injection' }
 };
+// two low sports cars: same engines as the V8 and V12, new bodies
+SPECS.s8 = { ...SPECS.v8, name: 'GT8', full: '5.7L V8 sports car', style: 'Front-engine American sports car-style', paint: 0xd9a400, sport: 1, eng: 'v8' };
+SPECS.s12 = { ...SPECS.v12, name: 'GT12', full: '5.4L V12 supercar', style: 'Front-engine Italian supercar-style', paint: 0xd4500e, sport: 1, eng: 'v12' };
 
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
   const R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
@@ -26,8 +29,8 @@ function shell(bay, c) { // painted body: one smooth surface swept around the ba
     box(g, P, 11, 5.8, .14, [0, 1.36, back + .1], Y, .04); box(g, M.rubber, 9.4, 3.4, .16, [0, 1.6, back + .22], Y, .08); each(14, i => cyl(g, M.satin, .13, .05, [-4.2 + (i % 7) * 1.4, i < 7 ? .6 : 2.6, back + .32], Z));
     box(g, M.plastic, 11, .16, 1.15, [0, 4.32, back - .2], [.1, 0, 0], .05); each(46, i => box(g, M.satin, .1, .05, .7, [-4.9 + i * .218, 4.42, back - .2], [.1, 0, 0], .01));
     for (const x of [-3.2, 1.2]) { cyl(g, M.black, .16, .3, [x, 4.5, back - .2]); box(g, M.black, 3.6, .1, .16, [x + 1.7, 4.62, back - .45], [0, .06, 0], .03); }
-    box(g, M.black, 9.6, .42, .5, [0, 4.02, F - .45], Y, .08); box(g, M.black, 9.2, .5, .5, [0, -1.35, F - .5], Y, .08); each(8, i => bolt(g, [-4.2 + i * 1.2, 4.24, F - .45], Y, .08)); // radiator support
-    box(g, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(g, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI);
+    const lk = bay.latch = new THREE.Group(); lk.userData.bright = true; box(lk, M.black, 9.6, .42, .5, [0, 4.02, F - .45], Y, .08); box(g, M.black, 9.2, .5, .5, [0, -1.35, F - .5], Y, .08); each(8, i => bolt(lk, [-4.2 + i * 1.2, 4.24, F - .45], Y, .08)); // radiator support, tucked away when the hood is shut
+    box(lk, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(lk, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI); g.parent.add(lk); lk.userData.part = null; bake(lk);
     box(g, M.black, 9.2, .45, 1.1, [0, -2.15, -1.2], Y, .15); for (const e of [-1, 1]) box(g, M.black, .9, .5, 2.4, [e * 4.3, -1.85, -1.2], Y, .15);
   });
   buildFront(bay, c, P, F, back, tz);
@@ -66,7 +69,7 @@ export function buildBay(key) {
   const battery = (g, p) => { const [w, H, d] = side ? [2.4, 1.85, 1.7] : [2.5, 1.85, 1.75]; box(g, M.satin, w, H * .8, d, [p[0], p[1] - H * .1, p[2]], Y, .06); box(g, M.plastic2, w + .02, H * .22, d + .02, [p[0], p[1] + H * .4, p[2]], Y, .06); for (const e of [-1, 1]) { const x = p[0] + e * w * .36, y = p[1] + H * .5, z = p[2] - d * .3; cyl(g, M.grey, .13, .28, [x, y + .12, z], Y, .115); const m = e > 0 ? M.zinc : M.zinc; ring(g, m, .16, .055, [x, y + .16, z], [PI / 2, 0, 0]); box(g, m, .2, .14, .34, [x, y + .16, z - .26], Y, .03); bolt(g, [x + .0, y + .22, z - .32], Y, .05); if (e > 0) box(g, M.red, .5, .1, .5, [x + .02, y + .33, z + .05], [0, 0, .25], .04); }
       each(6, i => cyl(g, M.satin, .1, .03, [p[0] - w * .36 + i * w * .145, p[1] + H * .51, p[2] + d * .28])); box(g, M.black, w * 1.1, .1, .2, [p[0], p[1] + H * .53, p[2] + .05], Y, .03); box(g, M.plastic, w + .3, .14, d + .3, [p[0], p[1] - H * .52, p[2]], Y, .05);
       const l = decal(1.5, .42, (x, a, b) => { x.fillStyle = '#ecebe6'; x.fillRect(0, 0, a, b); x.fillStyle = '#c3261d'; x.fillRect(0, 0, a, b * .3); x.fillStyle = '#fff'; x.font = `700 ${b * .24}px Barlow,Arial`; x.fillText('+        CORROSIVE        −', 14, b * .24); x.fillStyle = '#111'; x.font = `700 ${b * .36}px Barlow,Arial`; x.fillText('12V  70Ah  650 CCA', 14, b * .76); }); l.position.set(p[0], p[1] + H * .52, p[2] + d * .13); l.rotation.x = -PI / 2; l.position.z += .2; g.add(l); return p[1] + H * .5 + .3; };
-  const trunkBatt = key === 'i6' || key === 'v12', bp = side ? [4.0, 2.55, 2.75] : [-3.95, 2.5, 3.0];
+  const trunkBatt = /^(i6|v12|s12)$/.test(key), bp = side ? [4.0, 2.55, 2.75] : [-3.95, 2.5, 3.0];
   if (!trunkBatt) { let y; P('battery', 'charge', [0, 2.6, .3], g => { y = battery(g, bp); }, { lab: 1 }); bay.pin('Bpos', R, [bp[0] + .87, y, bp[2] - .75]); bay.pin('Bneg', R, [bp[0] - .87, y, bp[2] - .75]); }
   else { const j = [-4.75, 3.75, 1.4]; P('jump', 'charge', [0, 1.8, 0], g => { box(g, M.satin, .7, .5, .9, j, Y, .08); box(g, M.red, .6, .14, .8, [j[0], j[1] + .32, j[2]], Y, .05); cyl(g, M.copper, .09, .35, [j[0] + .42, j[1] + .05, j[2]], X); }, { lab: 1 }); bay.pin('Bpos', R, [j[0] + .6, j[1] + .05, j[2]], [[-5.0, 4.05, .6], [-5.15, 4.05, -2.9]]); bay.pin('Bneg', R, [-4.9, 3.85, 2.5]); P('battery', 'charge', [0, 5, -1], g => battery(g, [-3.2, .95, bay.zR - 5.4]), { lab: 1 }); P('battcable', 'charge', [-1, -2, 0], g => hose(g, M.red, [[-2.3, 2.1, bay.zR - 5.9], [-1.4, 1.2, bay.zR - 4.6], [-2.7, -.3, bay.zR - 2.5], [-2.75, -.35, -23], [-2.75, -2.6, -20.5], [-2.75, -2.6, -8], [-3.6, .5, -5.6], [-4.9, 3.6, -3.6], [-4.95, 3.8, 1.0]], .11, { seg: 10 })); P('groundpost', 'charge', [0, 1.4, 0], g => { cyl(g, M.steel, .12, .3, [-4.95, 3.85, 2.5]); bolt(g, [-4.95, 3.98, 2.5], Y, .13); }); }
   const fb = side ? [4.85, 3.3, .35] : [-4.75, 3.35, trunkBatt ? -4.0 : -.0], fw = trunkBatt ? 1.35 : 1.15; if (!side && !trunkBatt) { fb[2] = .55; ws[2] = -.7; }
@@ -86,7 +89,7 @@ export function buildBay(key) {
   bay.loc.abs = ab; P('abs', 'brake', [ab[0] > 0 ? 1 : -1, 2.4, 0], g => { box(g, M.alu, .8, .8, .8, ab, Y, .05); cyl(g, M.black, .33, .7, [ab[0], ab[1], ab[2] + .7], Z); box(g, M.satin, .85, .9, .4, [ab[0], ab[1], ab[2] - .58], Y, .06); each(6, i => { const p = [ab[0] - .25 + (i % 3) * .25, ab[1] + .42, ab[2] - .15 + (i / 3 | 0) * .32]; cyl(g, M.zinc, .08, .14, p, Y, .08, 6); hose(g, M.steel, [p, [p[0], p[1] + .35, p[2]], [p[0] * .98, p[1] + .5, p[2] - .5 - i * .06], [ab[0] - Math.sign(ab[0]) * .1 + (i - 3) * .06, ab[1] + .3, -3.6]], .035, { seg: 8 }); }); });
 
   /* air in */
-  const tb = W(G.throttle), dual = key === 'v12', ax = side ? [[3.2, 2.95, .1]] : dual ? [[-3.9, 2.9, 3.6], [3.4, 3.2, 4.6]] : [[c.turbo ? -4.2 : 3.9, 2.8, c.turbo ? 3.6 : 4.0]];
+  const tb = W(G.throttle), dual = (c.eng || key) === 'v12', ax = side ? [[3.2, 2.95, .1]] : dual ? [[-3.9, 2.9, 3.6], [3.4, 3.2, 4.6]] : [[c.turbo ? -4.2 : 3.9, 2.8, c.turbo ? 3.6 : 4.0]];
   if (dual) ax.pop(); const A = ax[0], in1 = side ? [A[0] - 1.05, A[1] + .35, A[2] + .3] : [A[0], A[1] + .3, A[2] - .95];
   if (!side && !c.turbo && !dual) { tp[2] = 1; } 
   P('airbox', 'air', [A[0] > 0 ? 1.2 : -1.2, 2.3, 0], g => { const w = side ? 1.9 : 1.75; box(g, M.plastic, w, .95, 1.7, [A[0], A[1] - .45, A[2]], Y, .14); box(g, M.plastic, w + .1, .1, 1.8, [A[0], A[1] + .05, A[2]], Y, .03); box(g, M.plastic, w, .7, 1.7, [A[0], A[1] + .38, A[2]], Y, .18); each(5, i => box(g, M.plastic, w * .8, .08, .07, [A[0], A[1] + .75, A[2] - .5 + i * .25], Y, .03)); each(4, i => box(g, M.steel, .2, .4, .04, [A[0] + (i & 1 ? .5 : -.5), A[1] + .05, A[2] + (i & 2 ? .91 : -.91)], Y, .01));

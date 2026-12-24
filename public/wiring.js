@@ -6,7 +6,7 @@ export function buildWiring(bay, c, TP) {
   const pts = q => { const k = curve(q), n = Math.max(20, Math.round(k.getLength() * 2.5)); return k.getSpacedPoints(n); }, nearest = (T, v) => T.reduce((b, p, i) => { const d = p.distanceToSquared(v); return d < b[0] ? [d, i] : b; }, [1e9, 0])[1];
 
   /* looms: root engine loom, then front (lamps), body (sill to tail), dash, right side */
-  const front = side ? [[4.3, 3.75, -.1], [5.15, 3.85, 1.0], [5.2, 3.85, F - 2.4], [4.7, 3.75, F - 1.0], [0, 3.72, F - .92], [-4.7, 3.75, F - 1.0], [-5.2, 3.85, F - 2.6]] : [[-4.2, 3.85, c.vee && !/v12/.test(bay.key) ? .4 : -3.9], [-5.15, 3.95, 1.2], [-5.2, 3.85, F - 2.4], [-4.7, 3.75, F - 1.0], [0, 3.72, F - .92], [4.7, 3.75, F - 1.0], [5.2, 3.85, F - 2.6]];
+  const front = side ? [[4.3, 3.75, -.1], [5.15, 3.85, 1.0], [5.2, 3.85, F - 2.4], [4.7, 3.75, F - 1.0], [0, 3.72, F - .92], [-4.7, 3.75, F - 1.0], [-5.2, 3.85, F - 2.6]] : [[-4.2, 3.85, c.vee && !/12/.test(bay.key) ? .4 : -3.9], [-5.15, 3.95, 1.2], [-5.2, 3.85, F - 2.4], [-4.7, 3.75, F - 1.0], [0, 3.72, F - .92], [4.7, 3.75, F - 1.0], [5.2, 3.85, F - 2.6]];
   const back = truck ? [[4.6, -.1, -22.6], [4.1, .9, zR + 6], [4.0, 1.05, zR], [4.8, 1.0, tail + 2.6], [0, .9, tail + 1.2], [-4.8, 1.0, tail + 2.6]] : [[6.4, .4, -22.6], [5.4, 1.8, zR + 4], [5.25, 3.0, zR], [5.4, 2.3, zR - 4.2], [5.0, 1.5, tail + 2.4], [0, 1.4, tail + 1.2], [-5.0, 1.5, tail + 2.4]];
   const N = [{ id: 'engine', T: TP }];
   const loom = (id, q, up) => { const T = pts(q), P = N.find(n => n.id === up), s = nearest(P.T, T[0]); N.push({ id, T, up: P, join: s }); };

@@ -225,3 +225,4 @@ J(8, 1, 'washer', 'Washers do not spray', { who: 'Dana', says: 'The windshield w
   cause: 'The washer hose has come off.', tools: ['Pliers', 'Pin'], parts: [['Hose clip', 3]], pay: 20,
   steps: [['Listen for the pump', 'Hum or silence? That tells you a lot.'], ['Follow the hose from tank to nozzle', 'Look for wet spots.'], ['Push it back on and add a clip', 'Warm water softens a stiff hose.'], ['Clear the nozzles with a pin', 'Gently.'], ['Spray', 'Aim for the middle of the glass.']] })
 ];
+for (const j of JOBS) j.cars = j.cars.split(' ').flatMap(k => ({ v8: ['v8', 's8'], v12: ['v12', 's12'] })[k] || [k]).join(' ');

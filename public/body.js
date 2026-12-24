@@ -1,7 +1,7 @@
 // Front of the car: one curved skin swept around the nose, with real openings for lamps, grille and wheels.
 import { buildRear } from './rear.js';
 import { badge } from './badge.js';
-import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, X, Y, Z } from './kit.js';
+import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, bake, X, Y, Z } from './kit.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i)), std = o => new THREE.MeshPhysicalMaterial({ vertexColors: true, ...o });
 const LENS = std({ color: 0xffffff, roughness: .03, transparent: true, opacity: .16, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), CHROME = std({ color: 0xf2f3f4, metalness: 1, roughness: .08 }), DARK = std({ color: 0x0c0d0e, roughness: .7, side: THREE.DoubleSide });
 export const LED = std({ color: 0xf4f8ff, roughness: .25, emissive: 0xeaf3ff, emissiveIntensity: .25 }), BEAM = std({ color: 0x566872, roughness: .02, metalness: .35, clearcoat: 1, emissive: 0xfff3dc, emissiveIntensity: 0 }), AMBER = std({ color: 0xe88415, roughness: .3, clearcoat: 1 });
@@ -12,22 +12,24 @@ const LOOKS = { // original shapes, not any maker's face. Points are [distance r
   i6: { lamp: [[4.2, 1.75], [4.4, 2.75], [8.4, 3.05], [9.6, 2.9], [9.0, 2.1], [6.8, 1.85]], grille: [[-3.3, 2.75], [3.3, 2.75], [3.65, 1.9], [2.7, .75], [-2.7, .75], [-3.65, 1.9]], mesh: 1, low: [[-4.4, -.5], [4.4, -.5], [5.5, -2.0], [-5.5, -2.0]], spokes: 10 },
   v6: { lamp: [[4.6, 1.5], [4.7, 2.85], [8.2, 3.15], [9.5, 2.95], [8.7, 1.95], [5.6, 1.35]], grille: [[-3.6, 2.7], [3.6, 2.7], [4.0, 1.3], [-4.0, 1.3]], bars: 5, low: [[-4.8, .1], [4.8, .1], [5.4, -1.9], [-5.4, -1.9]], spokes: 5 },
   v8: { lamp: [[5.0, .75], [5.0, 2.95], [8.0, 3.15], [9.0, 3.0], [8.7, 1.0], [7.4, .65]], grille: [[-4.3, 3.0], [4.3, 3.0], [4.4, .45], [3.8, .0], [-3.8, .0], [-4.4, .45]], mesh: 1, bars: 2, low: [[-4.5, -1.1], [4.5, -1.1], [4.9, -2.05], [-4.9, -2.05]], spokes: 6, r: 3.55 },
-  v12: { lamp: [[4.3, 1.85], [4.5, 2.7], [8.6, 2.95], [9.4, 2.8], [8.8, 2.05], [6.6, 1.75]], grille: [[-3.5, 2.8], [3.5, 2.8], [3.2, .4], [-3.2, .4]], bars: 9, low: [[-4.7, -.7], [4.7, -.7], [5.6, -2.0], [-5.6, -2.0]], spokes: 10 }
+  v12: { lamp: [[4.3, 1.85], [4.5, 2.7], [8.6, 2.95], [9.4, 2.8], [8.8, 2.05], [6.6, 1.75]], grille: [[-3.5, 2.8], [3.5, 2.8], [3.2, .4], [-3.2, .4]], bars: 9, low: [[-4.7, -.7], [4.7, -.7], [5.6, -2.0], [-5.6, -2.0]], spokes: 10 },
+  s8: { lamp: [[4.5, 1.35], [4.9, 2.0], [7.8, 2.85], [9.3, 2.95], [8.8, 2.1], [6.5, 1.3]], grille: [[-4.3, .3], [4.3, .3], [4.8, -.55], [3.8, -1.75], [-3.8, -1.75], [-4.8, -.55]], bars: 3, low: [[-4.6, -2.2], [4.6, -2.2], [4.5, -2.38], [-4.5, -2.38]], fog: [[6.5, .15], [8.6, .0], [8.3, -1.7], [6.9, -1.6]], spokes: 5, r: 3.4, wy: -.4, wedge: 2.7 },
+  s12: { lamp: [[4.9, 1.05], [5.2, 1.5], [8.8, 2.75], [9.6, 2.85], [8.9, 2.1], [6.6, 1.05]], grille: [[-3.0, -.3], [3.0, -.3], [3.9, -1.15], [3.4, -1.85], [-3.4, -1.85], [-3.9, -1.15]], mesh: 1, low: [[-4.9, -2.25], [4.9, -2.25], [4.8, -2.42], [-4.8, -2.42]], fog: [[5.4, .15], [8.7, .45], [8.2, -1.9], [5.0, -1.75], [4.7, -1.1]], spokes: 10, r: 3.4, wy: -.4, wedge: 4.5, crease: .34 }
 };
 
 export function buildFront(bay, c, P, F, back, tz) {
   const R = bay.root, L = LOOKS[bay.key], part = (id, sys, ex, f, o) => { const p = bay.part(R, id, sys, ex, f, o); p.g.userData.bright = true; return p; };
-  const wr = L.r || 3.3, wy = L.r ? -.75 : -.9, wz = tz + .35, ground = wy - wr, WD = 8.95, z0 = 1.6, zN = F + 1.5, top = 3.9, bot = -2.75; bay.ground = ground;
+  const wr = L.r || 3.3, wy = L.wy ?? (L.r ? -.75 : -.9), wz = tz + .35, ground = wy - wr, WD = 8.95, z0 = 1.6, zN = F + 1.5, top = 3.9, bot = -2.75; bay.ground = ground;
   /* plan curve, measured by arc length from the centre line */
   const plan = [[0, 0, zN, 0, 1]]; for (let i = 1; i <= 240; i++) { const a = PI / 2 * (1 - i / 240), x = WD * Math.cos(a) ** (2 / 3), z = z0 + (zN - z0) * Math.sin(a) ** (2 / 3), q = plan.at(-1); plan.push([q[0] + Math.hypot(x - q[1], z - q[2]), x, z, 0, 0]); }
   for (let i = 1; i < 240; i++) { const a = plan[i - 1], b = plan[i + 1], l = Math.hypot(b[1] - a[1], b[2] - a[2]); plan[i][3] = -(b[2] - a[2]) / l; plan[i][4] = (b[1] - a[1]) / l; } plan[240][3] = 1;
   const sE = plan[240][0], at = s => { const u = Math.abs(s), e = Math.sign(s) || 1; if (u >= sE) return [e * WD, z0 - (u - sE), e, 0]; let lo = 0, hi = 240; while (hi - lo > 1) { const m = lo + hi >> 1; plan[m][0] <= u ? lo = m : hi = m; } const a = plan[lo], b = plan[hi], t = (u - a[0]) / (b[0] - a[0]), m = k => a[k] + (b[k] - a[k]) * t; return [e * m(1), m(2), e * m(3), m(4)]; };
-  const inset = y => (y > .9 ? 1.1 * ((y - .9) / 3) ** 2.3 : .5 * ((.9 - y) / 3.6) ** 2) - .07 * Math.exp(-(((y - 2.25) / .2) ** 2)) * 0;
-  const S = (s, y, off = 0) => { const [x, z, nx, nz] = at(s), fl = Math.max(0, 1 - Math.abs(Math.hypot(sW - Math.abs(s), y - wy) - ar) / .7) ** 2 * .16, d = off - inset(y) + fl; return [x + nx * d, y, z + nz * d]; };
+  const inset = y => (y > .9 ? 1.1 * ((y - .9) / 3) ** 2.3 : .5 * ((.9 - y) / 3.6) ** 2) - (L.crease || 0) * Math.max(0, 1 - Math.abs(y - 1.9) / 1.5);
+  const S = (s, y, off = 0) => { const [x, z, nx, nz] = at(s), fl = Math.max(0, 1 - Math.abs(Math.hypot(sW - Math.abs(s), y - wy) - ar) / .7) ** 2 * .16, d = off - inset(y) + fl, w = L.wedge && nz > 0 ? L.wedge * nz ** (L.crease ? 1.9 : 1.3) * (Math.min(1, Math.max(0, (top - y) / (L.crease ? 3.1 : 3.3))) ** (L.crease ? 1 : .9) - .12 * Math.max(0, -.9 - y)) : 0; return [x + nx * d, y, z + nz * d + w]; };
   const ar = wr + .42, sW = sE + z0 - wz, sB = sW + ar + 1.9, seam = sW - ar - .28;
   /* signed distance to an opening; negative inside */
   const poly = (pts, r) => (s, y) => { let d = 1e9, inn = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ax, ay] = pts[i], [bx, by] = pts[j], t = Math.max(0, Math.min(1, ((s - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); d = Math.min(d, Math.hypot(s - ax - t * (bx - ax), y - ay - t * (by - ay))); if ((ay > y) !== (by > y) && s < (bx - ax) * (y - ay) / (by - ay) + ax) inn = !inn; } return (inn ? -d : d) - r; };
-  const flip = p => p.map(([s, y]) => [-s, y]), fogP = [[6.7, -.75], [8.3, -.7], [8.5, -1.65], [7.0, -1.75]];
+  const flip = p => p.map(([s, y]) => [-s, y]), fogP = L.fog || [[6.7, -.75], [8.3, -.7], [8.5, -1.65], [7.0, -1.75]];
   const H = { lampR: poly(L.lamp, .12), lampL: poly(flip(L.lamp), .12), grille: poly(L.grille, .18), low: poly(L.low, .15), fogR: poly(fogP, .12), fogL: poly(flip(fogP), .12) }, arch = (s, y) => Math.min(Math.hypot(Math.abs(s) - sW, y - wy), y < wy ? Math.abs(Math.abs(s) - sW) : 99) - ar;
   const skin = (g, m, s0, s1, y0, y1, keep, off = 0, h = .1) => { // grid whose vertices snap onto the opening edges
     const nx = Math.ceil((s1 - s0) / h), ny = Math.ceil((y1 - y0) / h), pos = [], D = [], idx = [];
@@ -48,6 +50,7 @@ export function buildFront(bay, c, P, F, back, tz) {
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); add(g, q, P);
       const A = each(61, i => { const a = PI * (i / 60); return S(e * (sW - Math.cos(a) * ar), wy + Math.sin(a) * ar, -.02); }); hose(g, P, A, .08, { seg: 8 });
       const lin = []; const li = []; each(41, i => { const a = PI * (-.1 + 1.2 * i / 40); lin.push(e * 8.65, wy + Math.sin(a) * (ar + .02), wz - Math.cos(a) * (ar + .02), e * 5.75, wy + Math.sin(a) * (ar + .02), wz - Math.cos(a) * (ar + .02)); if (i < 40) li.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }); const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(lin, 3)); w.setIndex(li); w.computeVertexNormals(); add(g, w, DARK);
+      if (c.sport) { const q = new THREE.Mesh(new THREE.RingGeometry(wr * .84, ar, 40, 1, 0, PI)); q.geometry.rotateY(PI / 2); q.geometry.translate(e * 6.2, wy, wz); add(g, q.geometry, DARK); }
     }
   });
   part('undertray', 'body', [0, -4, 0], g => { // closes the car off below the nose and behind the wheels
@@ -56,19 +59,19 @@ export function buildFront(bay, c, P, F, back, tz) {
   /* bumper skin */
   part('front', 'body', [0, 0, 5], g => {
     skin(g, P, -seam, seam, bot, top, solid, 0, .09);
-    const pos = [], idx = [], n = 80; for (let i = 0; i <= n; i++) { const p = S(-7 + 14 * i / n, top); pos.push(...p, Math.max(-5.6, Math.min(5.6, p[0])), 4.14 + .22 * Math.min(1, Math.abs(p[0]) / 5.6) ** 6, F - .25); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = M.plastic2.clone(); m.side = THREE.DoubleSide; add(g, q, m); each(8, i => cyl(g, M.satin, .13, .05, [-4.6 + i * 1.31, 4.14, F + .1]));
+    const pos = [], idx = [], n = 80; for (let i = 0; i <= n; i++) { const p = S(-7 + 14 * i / n, top); pos.push(...p, Math.max(-5.6, Math.min(5.6, p[0])), 4.14 + .22 * Math.min(1, Math.abs(p[0]) / 5.6) ** 6, F - .25); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = M.plastic2.clone(); m.side = THREE.DoubleSide; const cw = bay.cowl = new THREE.Group(); cw.userData.bright = true; add(cw, q, m); each(8, i => cyl(cw, M.satin, .13, .05, [-4.6 + i * 1.31, 4.14, F + .1])); R.add(cw); cw.userData.part = null; bake(cw); // cover strip, out of sight when the hood is shut
     if (bay.key !== 'v8') { const gt = Math.max(...L.grille.map(p => p[1])) + .2, y = Math.min(3.42, (gt + top) / 2), q = S(0, y, .015), u = S(0, y + .15), l = S(0, y - .15); badge(g, bay.key, Math.min(.46, (top - gt) * .44), q, [-Math.atan2(l[2] - u[2], .3), 0, 0]); }
     const lo = edge(L.low, .15); trim(g, M.plastic, lo, .07, -.02); wall(g, M.plastic, lo, 0, -.55);
     for (let s = -7; s <= 7; s += .42) for (const k of [-1, 1]) { let run = []; for (let t = -1.4; t <= 1.4; t += .1) { const a = s + k * t * .9, y = -1.2 + t; if (H.low(a, y) < .02) run.push(S(a, y, -.3)); } if (run.length > 2) hose(g, M.satin, run, .035, { seg: 5, dens: 2.5 }); }
     skin(g, DARK, -7, 7, -2.6, .4, (s, y) => .5 - H.low(s, y), -.95, .16);
-    for (const e of [1, -1]) { const fp = e > 0 ? fogP : flip(fogP), E = edge(fp, .12); trim(g, M.plastic, E, .055, -.01); wall(g, M.plastic, E, 0, -.5); skin(g, DARK, e > 0 ? 6.4 : -8.8, e > 0 ? 8.8 : -6.4, -2, -.4, (s, y) => .12 - (e > 0 ? H.fogR : H.fogL)(s, y), -.46, .12);
+    for (const e of [1, -1]) { const fp = e > 0 ? fogP : flip(fogP), E = edge(fp, .12); trim(g, M.plastic, E, .055, -.01); wall(g, M.plastic, E, 0, -.5); if (L.fog) each(3, i => { const run = []; for (let q = 4.4; q < 8.9; q += .1) { const y = -.15 - i * .5; if ((e > 0 ? H.fogR : H.fogL)(e * q, y) < .02) run.push(S(e * q, y, -.12)); } if (run.length > 2) hose(g, M.plastic, run, .07, { seg: 6, flat: 1.8 }); }); skin(g, DARK, e > 0 ? (L.fog ? 4.4 : 6.4) : -8.9, e > 0 ? 8.9 : L.fog ? -4.4 : -6.4, -2.1, L.fog ? .7 : -.4, (s, y) => .12 - (e > 0 ? H.fogR : H.fogL)(s, y), -.46, .12);
       { const q = S(e * 7.65, -1.22, -.75); (bay.loc ??= {})['fog' + (e > 0 ? 1 : 2)] = q; } const p = S(e * 7.65, -1.22, -.35), [, , nx, nz] = at(e * 7.65), w = new THREE.Group(); w.position.set(...p); w.rotation.y = Math.atan2(nx, nz); g.add(w); ring(w, CHROME, .34, .05, [0, 0, .1]); cyl(w, BEAM, .33, .12, [0, 0, .06], Z); cyl(w, CHROME, .36, .2, [0, 0, -.05], Z); }
     hose(g, M.plastic, each(41, i => S((i / 20 - 1) * (seam - .3), bot + .06, .1)), .13, { seg: 8 }); // chin
-    const pl = new THREE.Group(); pl.position.set(0, -.02 + (L.low[0][1] > -.3 ? -.75 : .0), zN + (L.low[0][1] > -.3 ? -.04 : .02)); g.add(pl); box(pl, M.plastic, 3.25, 1.62, .1, [0, 0, 0], Y, .04); const d = decal(3.05, 1.42, (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' ' + { i4: '250', i6: '300', v6: '350', v8: '570', v12: '540' }[bay.key], a / 2, b * .66); }); d.position.z = .06; pl.add(d); for (const e of [-1, 1]) bolt(pl, [e * 1.2, .6, .05], Z, .05);
+    const pl = new THREE.Group(); if (c.sport) { const q = S(0, -.75, .1); pl.position.set(0, -1.4, q[2] + .06); } else pl.position.set(0, -.02 + (L.low[0][1] > -.3 ? -.75 : .0), zN + (L.low[0][1] > -.3 ? -.04 : .02)); g.add(pl); box(pl, M.plastic, 3.25, 1.62, .1, [0, 0, 0], Y, .04); const d = decal(3.05, 1.42, (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' ' + { i4: '250', i6: '300', v6: '350', v8: '570', v12: '540', s8: '057', s12: '054' }[bay.key], a / 2, b * .66); }); d.position.z = .06; pl.add(d); for (const e of [-1, 1]) bolt(pl, [e * 1.2, .6, .05], Z, .05);
   }, { lab: 1 });
   part('grille', 'body', [0, .6, 7], g => {
     if (bay.key === 'v8') badge(g, bay.key, .82, S(0, 1.62, .06));
-    const E = edge(L.grille, .18); trim(g, CHROME, E, .085, .02); wall(g, M.satin, E, 0, -.4); const xs = Math.max(...L.grille.map(p => p[0])) + .3, y0 = Math.min(...L.grille.map(p => p[1])) - .2, y1 = Math.max(...L.grille.map(p => p[1])) + .2;
+    const E = edge(L.grille, .18); if (c.sport) skin(g, DARK, -6.4, 6.4, -2.4, 1.2, (s, y) => .8 - H.grille(s, y), -.95, .16); trim(g, c.sport ? M.satin : CHROME, E, .085, .02); wall(g, M.satin, E, 0, -.4); const xs = Math.max(...L.grille.map(p => p[0])) + .3, y0 = Math.min(...L.grille.map(p => p[1])) - .2, y1 = Math.max(...L.grille.map(p => p[1])) + .2;
     const line = (f, n, m, r, off) => { let run = []; const out = () => { if (run.length > 2) hose(g, m, run, r, { seg: 6, dens: 3 }); run = []; }; for (let i = 0; i <= n; i++) { const [s, y] = f(i / n); H.grille(s, y) < .03 ? run.push(S(s, y, off)) : out(); } out(); };
     if (L.mesh) for (let s = -xs - 3; s < xs + 3; s += .34) for (const k of [-1, 1]) line(t => [s + k * t * (y1 - y0), y0 + t * (y1 - y0)], 40, M.satin, .04, -.22);
     if (L.bars) each(L.bars, i => line(t => [-xs + 2 * xs * t, y0 + .2 + (y1 - y0 - .4) * (i + 1) / (L.bars + 1)], 60, L.bars > 6 ? CHROME : M.satin, L.bars > 6 ? .035 : L.mesh ? .13 : .075, -.12)); if (!L.mesh) each(9, i => line(t => [(i - 4) * xs / 4.6, y0 + t * (y1 - y0)], 30, M.plastic, .03, -.24));
@@ -89,7 +92,7 @@ export function buildFront(bay, c, P, F, back, tz) {
   }, { needs: ['front'], lab: e < 0 });
 
   /* wheels, brakes, suspension */
-  const truck = bay.key === 'v8', zR = wz - { i4: 27.5, i6: 28.5, v6: 28.5, v8: 33, v12: 31 }[bay.key], tail = zR - (truck ? 11 : 9.8);
+  const truck = bay.key === 'v8', zR = wz - { i4: 27.5, i6: 28.5, v6: 28.5, v8: 33, v12: 31, s8: 28.5, s12: 29.5 }[bay.key], tail = zR - (truck ? 11 : c.sport ? 8.2 : 9.8);
   for (const [id, e, wzz] of [[1, 1, wz], [2, -1, wz], [3, 1, zR], [4, -1, zR]]) {
     const at = (g, x) => { const w = new THREE.Group(); w.position.set(e * x, wy, wzz); w.rotation.y = e > 0 ? 0 : PI; g.add(w); return w; }; // local +X points outboard
     part('wheel' + id, 'body', [e * 5, 0, 0], g => { const w = at(g, 7.55), r = wr, rr = r * .68, b = 1.12, ax = [0, 0, -PI / 2];
@@ -108,8 +111,8 @@ export function buildFront(bay, c, P, F, back, tz) {
       hose(g, M.black, [[e * 3.4, -2.0, wz - 1.4], [e * 5.0, wy - 1.0, wz - .5], [e * 6.4, wy - .95, wz]], .24, { flat: 1.4 }); hose(g, M.black, [[e * 3.4, -2.0, wz + 1.0], [e * 5.0, wy - 1.0, wz + .4], [e * 6.4, wy - .95, wz]], .2); cyl(g, M.steel, .17, 3.6, [e * 5.2, wy + .05, wz], X); hose(g, M.rubber, [[e * 5.5, wy + .05, wz], [e * 6.4, wy + .05, wz]], u => .28 + .2 * u, { ribs: 1, pitch: .14 }); }, { needs: ['wheel' + id, 'disc' + id] });
   }
 
-  const plate = (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' ' + { i4: '250', i6: '300', v6: '350', v8: '570', v12: '540' }[bay.key], a / 2, b * .66); };
-  bay.zR = zR; bay.geo = { wz, zR, wy, tail, F, L: bay.loc = bay.loc || {} }; buildRear(bay, c, P, { wz, zR, wy, wr, tail, ground, zF: at(sB)[1], WD, plate });
+  const plate = (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' ' + { i4: '250', i6: '300', v6: '350', v8: '570', v12: '540', s8: '057', s12: '054' }[bay.key], a / 2, b * .66); };
+  bay.zR = zR; bay.geo = { wz, zR, wy, tail, F, L: bay.loc = bay.loc || {} }; buildRear(bay, c, P, { wz, zR, wy, wr, tail, ground, zF: at(sB)[1], WD, plate, crease: L.crease || 0 });
   /* hood, propped open */
   part('hood', 'body', [0, 6, -1], g => {
     const len = F + 1.0 - back - .1, k = new THREE.Group(), W = 5.55, ang = 1.0; k.position.set(0, 4.55, back + .15); k.rotation.x = -ang; g.add(k);
@@ -126,8 +129,14 @@ export function buildFront(bay, c, P, F, back, tz) {
     const lt = pt(0, len - .72, .3); box(k, M.black, 1.1, .1, .6, lt, Y, .03); const st = new THREE.Group(); st.position.set(lt[0], lt[1] - .05, lt[2]); st.rotation.x = PI; k.add(st); hose(st, M.steel, [[-.22, 0, 0], [-.2, .35, 0], [0, .45, 0], [.2, .35, 0], [.22, 0, 0]], .06); // latch loop
     for (const e of [-1, 1]) { const h = pt(e * 5.0, .7, .25); box(k, M.black, .16, .3, 1.7, [e * 5.1, h[1], .6], Y, .04); hose(g, M.black, [[e * 5.1, 3.9, back + .9], [e * 5.1, 4.4, back + .35], [e * 5.1, 4.75, back + .25]], .11); bolt(g, [e * 5.1, 4.0, back + .85], [0, 0, -e * PI / 2], .09);
       const nozzle = pt(e * 2.4, 1.0, -.12); box(k, M.satin, .45, .12, .28, nozzle, Y, .05); }
-    k.updateMatrix(); const hp = (x, z) => V(...pt(x, z, .3)).applyMatrix4(k.matrix); const strut = (a, b, r) => { const m = a.clone().lerp(b, .52); hose(g, M.satin, [a, a.clone().lerp(m, .5), m], r, { seg: 12 }); hose(g, CHROME, [m.clone().lerp(a, .1), b], r * .5, { seg: 10 }); };
-    if (/i6|v12/.test(bay.key)) for (const e of [-1, 1]) strut(V(e * 5.35, 4.1, back + 2.6), hp(e * 5.05, 5.2), .15); else { hose(g, M.steel, [V(-5.2, 4.15, F - .5), hp(-4.7, len * .62)], .07, { seg: 8 }); cyl(g, M.rubber, .11, 1.0, V(-5.2, 4.15, F - .5).lerp(hp(-4.7, len * .62), .35).toArray(), [-.52, 0, 0]); }
-    bay.hood = { p: V(0, 4.55, back + .15), n: V(0, Math.cos(ang), -Math.sin(ang)) }; // outer face normal
+    if (c.sport) for (const e of [-1, 1]) each(6, i => { const x = e * (2.3 + (i < 0 ? 0 : i * .06)), z = len * .42 + i * .42, [y, q] = zy(x, z), w = box(k, M.satin, 1.7, .05, .3, [x, y + .05, q], [.32, 0, -x * .05], .02); return w; }); // heat vents
+    k.updateMatrix(); const hp = (x, z) => V(...pt(x, z, .3)).applyMatrix4(k.matrix); const rods = new THREE.Group(); rods.userData.bright = true; rods.userData.part = null; const strut = (a, b, r) => { const m = a.clone().lerp(b, .52); hose(rods, M.satin, [a, a.clone().lerp(m, .5), m], r, { seg: 12 }); hose(rods, CHROME, [m.clone().lerp(a, .1), b], r * .5, { seg: 10 }); };
+    if (c.sport || /i6|v12/.test(bay.key)) for (const e of [-1, 1]) strut(V(e * 5.35, 4.1, back + 2.6), hp(e * 5.05, 5.2), .15); else { hose(rods, M.steel, [V(-5.2, 4.15, F - .5), hp(-4.7, len * .62)], .07, { seg: 8 }); cyl(rods, M.rubber, .11, 1.0, V(-5.2, 4.15, F - .5).lerp(hp(-4.7, len * .62), .35).toArray(), [-.52, 0, 0]); }
+    const lid = new THREE.Group(); lid.userData.bright = true; { // the hood once it is shut: fills the opening edge to edge
+      const n = 60, m = 44, zf = F - .25, zb = back + .12, pos = [], idx = [], vn = 34, ed = x => 4.2 + .19 * Math.min(1, Math.abs(x) / 5.6) ** 6, top0 = (x, v) => { const u = x / 5.64, q = v * v * v; return 4.4 * (1 - q) + ed(x) * q + (1 - u * u) * (.45 + .42 * Math.sin(PI * Math.min(1, v * .85 + .08))) * (1 - v ** 7) + .05 * Math.max(0, 1 - Math.abs(Math.abs(u) - .5) / .1) * (1 - q); };
+      for (let i = 0; i <= n; i++) { const f = i / n * 2 - 1, x = f * 5.64, p = S(f * 7, top, .02); for (let j = 0; j <= m; j++) { const v = Math.min(1, j / vn), t = Math.max(0, (j - vn) / (m - vn)); pos.push(x + (p[0] - x) * t, top0(x, v) + (3.93 - ed(x)) * t + .12 * Math.sin(PI * t), zb + (zf - zb) * v + (p[2] - zf) * t); if (i < n && j < m) { const a = i * (m + 1) + j; idx.push(a, a + 1, a + m + 1, a + m + 1, a + 1, a + m + 2); } } }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); add(lid, q, P);
+      if (c.sport) for (const e of [-1, 1]) each(6, i => { const x = e * (2.3 + i * .06), v = .4 + i * .05; box(lid, M.satin, 1.7, .05, .3, [x, top0(x, v) + .04, zb + (zf - zb) * v], [.3, 0, -x * .04], .02); });
+    } R.add(lid); bake(lid); lid.visible = false; R.add(rods); bake(rods); bay.hood = { lid, p: V(0, 4.55, back + .15), n: V(0, Math.cos(ang), -Math.sin(ang)), ang, rods, shut: 0 }; // outer face normal
   }, { lab: 1 });
 }
