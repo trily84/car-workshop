@@ -1,5 +1,6 @@
 // Front of the car: one curved skin swept around the nose, with real openings for lamps, grille and wheels.
 import { buildRear } from './rear.js';
+import { badge } from './badge.js';
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, X, Y, Z } from './kit.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i)), std = o => new THREE.MeshPhysicalMaterial({ vertexColors: true, ...o });
 const LENS = std({ color: 0xffffff, roughness: .03, transparent: true, opacity: .16, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), CHROME = std({ color: 0xf2f3f4, metalness: 1, roughness: .08 }), DARK = std({ color: 0x0c0d0e, roughness: .7, side: THREE.DoubleSide });
@@ -56,6 +57,7 @@ export function buildFront(bay, c, P, F, back, tz) {
   part('front', 'body', [0, 0, 5], g => {
     skin(g, P, -seam, seam, bot, top, solid, 0, .09);
     const pos = [], idx = [], n = 80; for (let i = 0; i <= n; i++) { const p = S(-7 + 14 * i / n, top); pos.push(...p, Math.max(-5.6, Math.min(5.6, p[0])), 4.14 + .22 * Math.min(1, Math.abs(p[0]) / 5.6) ** 6, F - .25); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = M.plastic2.clone(); m.side = THREE.DoubleSide; add(g, q, m); each(8, i => cyl(g, M.satin, .13, .05, [-4.6 + i * 1.31, 4.14, F + .1]));
+    if (bay.key !== 'v8') { const gt = Math.max(...L.grille.map(p => p[1])) + .2, y = Math.min(3.42, (gt + top) / 2), q = S(0, y, .015), u = S(0, y + .15), l = S(0, y - .15); badge(g, bay.key, Math.min(.46, (top - gt) * .44), q, [-Math.atan2(l[2] - u[2], .3), 0, 0]); }
     const lo = edge(L.low, .15); trim(g, M.plastic, lo, .07, -.02); wall(g, M.plastic, lo, 0, -.55);
     for (let s = -7; s <= 7; s += .42) for (const k of [-1, 1]) { let run = []; for (let t = -1.4; t <= 1.4; t += .1) { const a = s + k * t * .9, y = -1.2 + t; if (H.low(a, y) < .02) run.push(S(a, y, -.3)); } if (run.length > 2) hose(g, M.satin, run, .035, { seg: 5, dens: 2.5 }); }
     skin(g, DARK, -7, 7, -2.6, .4, (s, y) => .5 - H.low(s, y), -.95, .16);
@@ -65,6 +67,7 @@ export function buildFront(bay, c, P, F, back, tz) {
     const pl = new THREE.Group(); pl.position.set(0, -.02 + (L.low[0][1] > -.3 ? -.75 : .0), zN + (L.low[0][1] > -.3 ? -.04 : .02)); g.add(pl); box(pl, M.plastic, 3.25, 1.62, .1, [0, 0, 0], Y, .04); const d = decal(3.05, 1.42, (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' ' + { i4: '250', i6: '300', v6: '350', v8: '570', v12: '540' }[bay.key], a / 2, b * .66); }); d.position.z = .06; pl.add(d); for (const e of [-1, 1]) bolt(pl, [e * 1.2, .6, .05], Z, .05);
   }, { lab: 1 });
   part('grille', 'body', [0, .6, 7], g => {
+    if (bay.key === 'v8') badge(g, bay.key, .82, S(0, 1.62, .06));
     const E = edge(L.grille, .18); trim(g, CHROME, E, .085, .02); wall(g, M.satin, E, 0, -.4); const xs = Math.max(...L.grille.map(p => p[0])) + .3, y0 = Math.min(...L.grille.map(p => p[1])) - .2, y1 = Math.max(...L.grille.map(p => p[1])) + .2;
     const line = (f, n, m, r, off) => { let run = []; const out = () => { if (run.length > 2) hose(g, m, run, r, { seg: 6, dens: 3 }); run = []; }; for (let i = 0; i <= n; i++) { const [s, y] = f(i / n); H.grille(s, y) < .03 ? run.push(S(s, y, off)) : out(); } out(); };
     if (L.mesh) for (let s = -xs - 3; s < xs + 3; s += .34) for (const k of [-1, 1]) line(t => [s + k * t * (y1 - y0), y0 + t * (y1 - y0)], 40, M.satin, .04, -.22);
@@ -94,7 +97,7 @@ export function buildFront(bay, c, P, F, back, tz) {
       each(72, i => { const a = i / 72 * PI * 2; for (const q of [-.78, .78]) { const k = new THREE.Group(); k.rotation.x = a; w.add(k); box(k, TYRE, .36, .07, .11, [q, r - .035, 0], [0, q * .4, 0], .015); } });
       lathe(w, ALLOY, [[rr - .02, -b + .1], [rr + .06, -b + .06], [rr + .03, -b + .3], [rr - .3, -.4], [rr - .3, .5], [rr - .08, b - .36], [rr + .08, b - .1], [rr + .1, b + .02], [rr + .03, b + .04], [rr - .06, b - .06], [rr - .12, b - .3], [rr - .34, .45], [rr - .34, -.4], [rr - .05, -b + .3]], [0, 0, 0], ax, 80);
       const n = L.spokes; each(n, i => { const k = new THREE.Group(); k.rotation.x = i / n * PI * 2; w.add(k); const wd = n > 6 ? .11 : .24; for (const q of n > 6 ? [0] : [-1, 1]) extr(k, ALLOY, [[.45, b - .52], [rr - .12, b - .2], [rr - .06, b - .42], [.45, b - .86]].map(([y, x]) => [x, y]), wd, [0, 0, q * (n > 6 ? 0 : .27) - wd / 2], [q * (n > 6 ? 0 : -.05), 0, 0], .04); });
-      cyl(w, ALLOY, .66, .4, [b - .72, 0, 0], ax, .6, 48); cyl(w, M.satin, .27, .1, [b - .5, 0, 0], ax); ring(w, CHROME, .27, .025, [b - .45, 0, 0], [0, PI / 2, 0]); each(5, i => { const a = i / 5 * PI * 2; cyl(w, DARK, .1, .03, [b - .51, Math.cos(a) * .45, Math.sin(a) * .45], ax); cyl(w, CHROME, .07, .16, [b - .47, Math.cos(a) * .45, Math.sin(a) * .45], ax, .06, 6); });
+      cyl(w, ALLOY, .66, .4, [b - .72, 0, 0], ax, .6, 48); cyl(w, M.satin, .27, .1, [b - .5, 0, 0], ax); ring(w, CHROME, .27, .025, [b - .45, 0, 0], [0, PI / 2, 0]); { const o = new THREE.Group(); o.position.set(b - .45, 0, 0); o.rotation.y = PI / 2; w.add(o); badge(o, bay.key, .19, [0, 0, 0]); } each(5, i => { const a = i / 5 * PI * 2; cyl(w, DARK, .1, .03, [b - .51, Math.cos(a) * .45, Math.sin(a) * .45], ax); cyl(w, CHROME, .07, .16, [b - .47, Math.cos(a) * .45, Math.sin(a) * .45], ax, .06, 6); });
       cyl(w, M.rubber, .04, .3, [b - .16, rr - .3, .1], [0, 0, -1.2], .035, 10);
       const d = decal(r * 2, r * 2, (x, S0) => { x.clearRect(0, 0, S0, S0); x.fillStyle = 'rgba(214,214,210,.8)'; x.font = '700 17px Barlow,Arial'; const t = { 5: 'P225/50R17  94V', 10: '245/40R19  98Y', 6: '275/55R20  113T' }[n], q = (r - .52) / r * S0 / 2; for (const o of [0, PI]) [...t].forEach((ch, i) => { x.save(); x.translate(S0 / 2, S0 / 2); x.rotate(o + (i - t.length / 2) * .062); x.fillText(ch, 0, -q); x.restore(); }); }); d.position.x = b + .075; d.rotation.y = PI / 2; w.add(d);
     }, { lab: id === 2 });

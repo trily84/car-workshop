@@ -1,5 +1,6 @@
 // Everything behind the engine bay: cabin, doors, tail, fuel system, exhaust, driveline and the workshop lift.
 import { buildCabin } from './cabin.js';
+import { badge } from './badge.js';
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, bake, X, Y, Z } from './kit.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i)), std = o => new THREE.MeshPhysicalMaterial({ vertexColors: true, ...o });
 const GLASS = std({ color: 0x20292d, roughness: .04, transparent: true, opacity: .36, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), REDLENS = std({ color: 0xc4140c, roughness: .05, transparent: true, opacity: .62, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), DARK = std({ color: 0x0f1011, roughness: .75, side: THREE.DoubleSide }), CHROME = std({ color: 0xf2f3f4, metalness: 1, roughness: .1 }), PIPE = std({ color: 0xa8a49c, metalness: .95, roughness: .38 });
@@ -47,6 +48,7 @@ export function buildRear(bay, c, P, o) {
       box(g, P, .9, 1.3, zF - zR - ar - .1, [e * 7.95, -2.0, (zF + zR + ar) / 2], Y, .15); }
     line(g, truck ? [[-6.9, 3.8], [-6.9, .1], [6.9, .1], [6.9, 3.8]] : [[-4.0, 3.85], [-3.7, 1.0], [3.7, 1.0], [4.0, 3.85]]); if (truck) box(g, M.satin, 2.2, .5, .16, S(0, 3.1, .02), Y, .06);
     hose(g, M.plastic, each(41, i => S((i / 20 - 1) * (sW - ar - .3), bot + .08, .06)), .16, { seg: 8 }); hose(g, truck ? CHROME : M.plastic, each(31, i => S((i / 15 - 1) * 8.4, -.95, .03)), truck ? .5 : .09, { seg: 10 });
+    { const y = truck ? 2.3 : 3.2, u = S(0, y + .15), l = S(0, y - .15); badge(g, bay.key, truck ? .52 : .42, S(0, y, .015), [Math.atan2(u[2] - l[2], .3), PI, 0]); }
     const pl = new THREE.Group(); pl.position.set(...S(0, truck ? .9 : 1.75, .06)); pl.rotation.y = PI; g.add(pl); box(pl, M.plastic, 3.25, 1.55, .1, [0, 0, 0], Y, .04); const d = decal(3.05, 1.38, plate); d.position.z = .06; pl.add(d);
     if (!truck) hose(g, M.satin, [B((uW + uR) / 2 + .28 * (uR - uW), 0), B(uR - .02, 0)].map((q, i) => [q[0], q[1] + .1 + .2 * i, q[2]]), u => .12 + .16 * u, { seg: 8, flat: 1.4 }); // antenna fin
     if (truck) { patch(g, P, (s, t) => { const p = S(s, top), k = Math.min(1, t * 1); return [p[0] + (Math.sign(p[0]) * Math.min(Math.abs(p[0]), 6.8) - p[0]) * k, top + .25 * Math.sin(PI * .5 * t), p[2] + (Math.max(p[2], tail + 1.6) - p[2]) * k]; }, -(sE + zb - z0), sE + zb - z0, 0, 1, 130, 5); for (const e of [-1, 1]) box(g, M.plastic, .12, 3.9, zb - tail - 1.4, [e * 6.8, 2.2, (zb + tail) / 2 + .7], Y, .04); box(g, M.plastic, 13.6, .14, zb - tail - 1.4, [0, 1.5, (zb + tail) / 2 + .7], Y, .04); for (const e of [-1, 1]) box(g, M.plastic, 3.1, 2.3, ar * 2 + .3, [e * 5.3, 2.5, zR], Y, .5); each(12, i => box(g, M.plastic, .35, .14, zb - tail - 1.8, [-4.4 + i * .8, 1.62, (zb + tail) / 2 + .7], Y, .05)); box(g, M.plastic, 13.6, 3.9, .12, [0, 2.2, tail + 1.5], Y, .04); box(g, P, 13.6, 4.2, .12, [0, 2.0, zb - .3], Y, .04); }

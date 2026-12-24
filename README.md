@@ -15,7 +15,7 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 | `data.js` | Text for each part |
 | `engine.js`, `bay.js`, `body.js`, `rear.js`, `cabin.js`, `garage.js`, `kit.js` | 3D models |
 | `hands.js` | Repair work done on the car: wrench, torque wrench, brush, jug, plugs, lift and so on |
-| `faces.js` | Customer portraits |
+| `faces.js`, `badge.js` | Customer portraits, and the badges of the made-up car makes |
 | `wiring.js` | Electrical circuits |
 | `look.css`, `icons.js` | The look of the game and every icon |
 | `img/` | Landing page and tool pictures, drawn by the scripts in `art/` from the game's own 3D models |
