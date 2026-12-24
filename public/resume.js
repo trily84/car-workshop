@@ -16,5 +16,5 @@ export function onReturn({ cover, before, short, offline }) {
   // a device left open that nobody touches keeps following the newest play from other devices
   let touched = Date.now(); const idle = () => Date.now() - touched > 90000;
   for (const e of ['pointerdown', 'touchstart', 'keydown']) document.addEventListener(e, () => { const was = idle(); touched = Date.now(); if (was && !busy) short(); }, { capture: true, passive: true });
-  setInterval(() => { if (idle() && !document.hidden && !busy) short(); }, 30000);
+  let n = 0; setInterval(() => { if (!idle()) n = 0; else if (!document.hidden && !busy && (++n < 10 || n % 10 === 0)) short(); }, 30000); // every 30 seconds for 5 minutes, then every 5 minutes
 }
