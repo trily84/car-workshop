@@ -166,7 +166,7 @@ let testT = 0; game = makeGame({ snd, voice, fly: v => { hot1 = null; buriedPart
 document.addEventListener('click', e => { const b = e.target.closest('.spk'); if (!b) return; e.preventDefault(); e.stopPropagation(); const was = b.classList.contains('on') || b.classList.contains('wait1'), clear = () => document.querySelectorAll('.spk').forEach(x => x.classList.remove('on', 'wait1')); clear(); voice.hush(); if (was) return;
   if (snd.muted) { snd.mute(false); press(); } document.querySelectorAll('.nosound').forEach(x => x.remove()); b.classList.add('wait1'); const mine = () => b.classList.contains('on') || b.classList.contains('wait1'); voice.onstart = () => { if (b.classList.contains('wait1')) { b.classList.remove('wait1'); b.classList.add('on'); } };
   (b.dataset.id ? voice.say(...b.dataset.id.split(',')) : voice.read(b.dataset.say)).catch(() => false).then(ok => { if (!mine()) return; clear(); if (!ok) (b.closest('.rd') || b).insertAdjacentHTML('afterend', '<p class="nosound" role="status">The voice could not play. Check the volume and connection, then tap again.</p>'); }); }, true);
-$('#jobs').onclick = () => { snd.play('tap'); game.active ? (sel = null, mode = 'real', press(), look(), panel()) : game.board(); };
+$('#jobs').onclick = () => { snd.play('tap'); game.active ? (sel = null, mode = 'real', press(), look(), panel()) : game.begin(); };
 $('#manual').onclick = () => { snd.play('tap'); book.open(); };
 setTimeout(() => voice.load(), 300);
 if (!window.__still) setTimeout(() => { if (!game.active && !$('#book').open && !$('#desk').open) game.begin(); }, 1100);
