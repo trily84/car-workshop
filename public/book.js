@@ -29,5 +29,5 @@ export function makeBook({ snd, voice, engine, showPart, onOpen }) {
   });
   for (const i of ['bq', 'bg', 'be']) $('#' + i).addEventListener('input', () => { d.classList.remove('open1'); list(); });
   d.addEventListener('close', quiet);
-  return { open(id) { onOpen(); if (id && !on(JOBS.find(j => j.id === id), engine())) $('#be').checked = false; if (id) { $('#bq').value = ''; $('#bg').value = ''; } list(); if (id) page(id); else if (!cur) { page(JOBS.find(j => on(j, engine())).id); d.classList.remove('open1'); } if (!d.open) d.showModal(); $('#blist [aria-current=true]')?.scrollIntoView({ block: 'nearest' }); } };
+  return { open(id) { onOpen(); $('#bclose').textContent = document.body.classList.contains('job') ? 'Back to the job' : 'Close'; if (id && !on(JOBS.find(j => j.id === id), engine())) $('#be').checked = false; if (id) { $('#bq').value = ''; $('#bg').value = ''; } list(); if (id) page(id); else if (!cur) { page(JOBS.find(j => on(j, engine())).id); d.classList.remove('open1'); } if (!d.open) d.showModal(); $('#blist [aria-current=true]')?.scrollIntoView({ block: 'nearest' }); } };
 }

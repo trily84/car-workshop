@@ -1,6 +1,6 @@
 {
- "name": "Car workshop",
- "short_name": "Car workshop",
+ "name": "Car Mechanic Garage",
+ "short_name": "Mechanic",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#1b1c1d",
