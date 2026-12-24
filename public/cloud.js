@@ -2,8 +2,9 @@
 const API = 'https://pztjuavctfjvpcwisofa.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_F5zNLiEqhukVIwV0KAQxtg_FqTu4E1s'; // this key is meant to be public
 const TEST = location.hostname === 'car-workshop-game.netlify.app' ? '' : 't~'; // previews and local copies never touch the real players
 const num = (v, d = 0) => Number.isFinite(+v) ? Math.round(+v) : d, copy = o => JSON.parse(JSON.stringify(o)), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-export const keyOf = n => n.trim().replace(/\s+/g, ' ').toLowerCase(), FRESH = () => ({ money: 300, tools: [], done: {}, count: 0, seen: 0, job: null, fin: {} });
-export const tidy = s => { s = obj(s); const j = obj(s.job); return { money: num(s.money, 300), tools: [...new Set((Array.isArray(s.tools) ? s.tools : []).map(String))], done: Object.fromEntries(Object.entries(obj(s.done)).map(([k, v]) => [k, Math.min(3, Math.max(1, num(v, 1)))])), count: Math.max(0, num(s.count)), seen: s.seen ? 1 : 0, job: j.jid ? { ...j, jid: String(j.jid), t: num(j.t), net: num(j.net) } : null, fin: Object.fromEntries(Object.entries(obj(s.fin)).filter(e => Array.isArray(e[1])).slice(-30).map(([k, v]) => [k, [num(v[0]), v[1] ? 1 : 0]])) }; };
+export const keyOf = n => n.trim().replace(/\s+/g, ' ').toLowerCase(), FRESH = () => ({ money: 300, tools: [], done: {}, count: 0, seen: 0, job: null, fin: {}, av: '' });
+const avOf = v => /^\d{1,2}(\.\d{1,2}){6}$/.test(v) ? v : ''; // the player's avatar, see faces.js
+export const tidy = s => { s = obj(s); const j = obj(s.job); return { money: num(s.money, 300), tools: [...new Set((Array.isArray(s.tools) ? s.tools : []).map(String))], done: Object.fromEntries(Object.entries(obj(s.done)).map(([k, v]) => [k, Math.min(3, Math.max(1, num(v, 1)))])), count: Math.max(0, num(s.count)), seen: s.seen ? 1 : 0, job: j.jid ? { ...j, jid: String(j.jid), t: num(j.t), net: num(j.net) } : null, fin: Object.fromEntries(Object.entries(obj(s.fin)).filter(e => Array.isArray(e[1])).slice(-30).map(([k, v]) => [k, [num(v[0]), v[1] ? 1 : 0]])), av: avOf(s.av) }; };
 
 /* Two devices changed the same save. base is what both started from. Earnings add up; a job done on both counts once.
    fin = { job id: [money it cost or earned, 1 if repaired] } for jobs that ended. */
@@ -18,7 +19,7 @@ export function merge(base, mine, theirs, price = () => 0) {
   let job = a || b; if (a && b) { const mineWins = a.t > b.t, lose = mineWins ? theirs : mine; job = mineWins ? a : b; money -= net(lose, lose.job.jid) - net(base, lose.job.jid); } // two different open jobs: keep the newer, refund the other
   if (job && fin[job.jid]) job = null;
   const done = { ...theirs.done }; for (const k in mine.done) done[k] = Math.max(done[k] || 0, mine.done[k]);
-  return tidy({ money, tools: [...theirs.tools, ...mine.tools], done, count, seen: mine.seen || theirs.seen, job, fin });
+  return tidy({ money, tools: [...theirs.tools, ...mine.tools], done, count, seen: mine.seen || theirs.seen, job, fin, av: mine.av !== base.av ? mine.av : theirs.av });
 }
 
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -42,9 +43,10 @@ export function makeCloud({ price, apply, status }) {
     get name() { return R?.name; }, get key() { return R?.k; }, get state() { return state; }, list, pull,
     open() { const k = get('cw:cur'), r = k && get('cw:p:' + k); return r?.k ? use({ log: [], sent: [], ...r }) : null; }, // last player on this device
     find: name => rpc('carworkshop_load', { p_name: TEST + keyOf(name) }), // null when the name is new; throws when offline
+    local: () => list().map(p => { const r = get('cw:p:' + p.k), S = tidy(r?.S); return { k: p.k, name: p.name, money: S.money, count: S.count, tools: S.tools.length, av: S.av, job: S.job?.id, at: r?.at || 0, here: 1, waiting: !!r?.dirty }; }), // the players this device knows
     async players() { // everyone who has a garage: newest save first, with this device's own copies filled in
-      const mine = list().map(p => { const r = get('cw:p:' + p.k), S = tidy(r?.S); return { k: p.k, name: p.name, money: S.money, count: S.count, tools: S.tools.length, job: S.job?.id, at: r?.at || 0, here: 1, waiting: !!r?.dirty }; }); let all = [], ok = true;
-      try { all = (await rpc('carworkshop_list', { p_test: !!TEST })).map(p => ({ k: keyOf(String(p.name)), name: String(p.name), money: num(p.money, 300), count: num(p.count), tools: num(p.tools), job: p.job, at: Date.parse(p.at) || 0 })); } catch { ok = false; }
+      const mine = this.local(); let all = [], ok = true;
+      try { all = (await rpc('carworkshop_list', { p_test: !!TEST })).map(p => ({ k: keyOf(String(p.name)), name: String(p.name), money: num(p.money, 300), count: num(p.count), tools: num(p.tools), av: avOf(p.av), job: p.job, at: Date.parse(p.at) || 0 })); } catch { ok = false; }
       const out = new Map(all.map(p => [p.k, p])); for (const m of mine) if (!out.has(m.k) || m.waiting) out.set(m.k, { ...m, at: Math.max(m.at, out.get(m.k)?.at || 0) }); return { ok, players: [...out.values()].sort((a, b) => b.at - a.at) }; },
     known: k => !!get('cw:p:' + k),
     signIn(name, them) { // progress made on this device before signing in moves to this player
