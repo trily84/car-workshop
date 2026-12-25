@@ -1,6 +1,6 @@
 // The car makes invented for this game, and their badges. Used on the cars and next to their names on screen.
 import { THREE, V, extr } from './kit.js';
-export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro', m4: 'Kitsuro', m6: 'Haneul' };
+export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro', m4: 'Kitsuro', m6: 'Haneul', x12: 'Velastro' };
 const mir = p => [...p, ...p.slice().reverse().filter(q => q[0]).map(q => [-q[0], q[1]])]; // right half, top to bottom, then mirrored
 const ART = {
   Nordhawk: { rim: mir([[0, 1.06], [.5, .96], [.96, .98], [.94, .1], [.7, -.55], [0, -1.12]]), enamel: 0x7c1f24, css: '#8f2329',

@@ -23,7 +23,7 @@ const ENG = { // res: exhaust resonances. second bank gets its own pipe length, 
   v8: { order: [1, 8, 7, 3, 6, 5, 4, 2], rpm: 640, res: [[72, 1.2], [138, 1], [290, .6], [640, .28]], bank: c => 1 - c % 2, bg: .55, bd: .0055 },
   v12: { order: [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], rpm: 680, res: [[135, .9], [270, .9], [560, .6], [1350, .4]], bank: c => c > 6 ? 1 : 0, bg: .92, bd: .001 }
 };
-const c2e = k => ({ s8: 'v8', s12: 'v12', p8: 'v8', p6: 'v6', m4: 'i4', m6: 'v6' })[k] || k; // the sports cars, pickups and minivans share these engines
+const c2e = k => ({ s8: 'v8', s12: 'v12', p8: 'v8', p6: 'v6', m4: 'i4', m6: 'v6', x12: 'v12' })[k] || k; // the sports cars, pickups and minivans share these engines
 export function engine(key = 'i6', fault = 'normal') {
   key = c2e(key); seed = 11; const e = ENG[key], n = e.order.length, slow = /hunt|stumble/.test(fault), C = slow ? 28 : 14, bad = fault === 'misfire' ? (key === 'v12' ? 5 : 1) : -1, ev = [], step = 720 / n; let t = 0, dip = 0;
   for (let c = 0; c < C; c++) for (let k = 0; k < n; k++) { const f = (c + k / n) / C, cyl = e.order[k]; let w = e.rpm * 6 * (1 + .006 * nz()), a = 1 + .07 * nz(); if (fault === 'hunt') w *= 1 + .3 * Math.sin(PI2 * f * 2) + .06 * Math.sin(PI2 * f * 5); let miss = cyl === bad; if (fault === 'stumble' && rnd() < .13) miss = true; if (miss) { a = .06; dip = 1; } w *= 1 - .13 * dip; dip *= .62; ev.push({ t, a, cyl, c, k, d: step / w, miss }); t += step / w; }

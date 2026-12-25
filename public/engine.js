@@ -316,15 +316,15 @@ export function buildEngine(bay, E, c) {
     }, { lab: 1 });
     o2('o2up', [T[0] - .1, T[1] + .38, T[2] - 1.35], [0, 0, .25], 'o2up', [[-2.6, 3.7, -2.0]]); o2('o2down', [T[0], T[1] - .55, T[2] - 3.1], [0, 0, .5], 'o2down', [[-2.7, 3.2, -3.0]]);
   } else if (vee) {
-    for (const b of banks) { const sg = Math.sign(b.tilt), p0 = b.at([-b.I * 1.46, 2.74, 0]), X0 = p0[0] + sg * .55, y0 = p0[1] - 1.0, zr = -h * .55;
-      P('exhaust' + b.suf, 'air', [sg * 2.4, -.4, 0], g => {
+    for (const b0 of banks) { const b = c.mid ? { ...banks.find(q => q !== b0), suf: b0.suf } : b0, sg = Math.sign(b.tilt), q3 = p => c.mid ? [-p[0], p[1], -p[2]] : p, fx = c.mid ? -1 : 1, turn = g => { if (!c.mid) return g; const r = new THREE.Group(); r.rotation.y = PI; g.add(r); return r; }, p0 = b.at([-b.I * 1.46, 2.74, 0]), X0 = p0[0] + sg * .55, y0 = p0[1] - 1.0, zr = -h * .55;
+      P('exhaust' + b.suf, 'air', [fx * sg * 2.4, -.4, 0], g => { g = turn(g);
         each(n, i => { const z = zc(i) + b.z0; hose(g, M.hot, [p0.slice(0, 2).concat(z), [p0[0] + sg * .32, p0[1] - .22, z], [X0 + sg * .05, p0[1] - .62, z - .2], [X0, y0, z * .8 + zr * .35 - .2]], .19, { seg: 20 }); const w = new THREE.Group(); w.position.set(p0[0], p0[1], z); w.rotation.z = -b.tilt * D; g.add(w); box(w, M.hot, .1, .54, s * .8, [0, 0, 0], Y, .04); });
         hose(g, M.hot, [[X0, y0, h * .72], [X0, y0, 0], [X0, y0, -h * .7], [X0 - sg * .05, y0 - .25, -h - .1]], u => .2 + .1 * u, { seg: 24 });
         const sh = [[.18, .1], [.62, -.05], [.82, -.6], [.76, -.6], [.57, -.12], [.18, .04]].map(q => [p0[0] + sg * q[0], p0[1] + q[1] + .3]); extr(g, M.shield, sg > 0 ? sh.reverse() : sh, h * 1.5, [0, 0, -h * .75], Y, .01);
       }, { needs: ['cat' + b.suf], lab: !b.suf });
-      P('cat' + b.suf, 'air', [sg * 1.8, -1.6, -.8], g => { const w = new THREE.Group(); w.position.set(X0 - sg * .1, y0 - .75, -h - .85); w.rotation.x = -.55; g.add(w); lathe(w, M.hot, [[.32, -.8], [.5, -.55], [.55, -.45], [.55, .45], [.5, .55], [.32, .85]], [0, 0, 0], Z); for (const e of [-.36, 0, .36]) ring(w, M.hot, .55, .025, [0, 0, e]);
+      P('cat' + b.suf, 'air', [fx * sg * 1.8, -1.6, -.8 * fx], g => { g = turn(g); const w = new THREE.Group(); w.position.set(X0 - sg * .1, y0 - .75, -h - .85); w.rotation.x = -.55; g.add(w); lathe(w, M.hot, [[.32, -.8], [.5, -.55], [.55, -.45], [.55, .45], [.5, .55], [.32, .85]], [0, 0, 0], Z); for (const e of [-.36, 0, .36]) ring(w, M.hot, .55, .025, [0, 0, e]);
         hose(g, M.hot, [[X0 - sg * .12, y0 - 1.15, -h - 1.5], [X0 - sg * .4, y0 - 1.45, -h - 2.1], [sg * 1.6, -1.7, -h - 3]], .3, { seg: 20 }); }, { lab: !b.suf });
-      o2('o2up' + b.suf, [X0 + sg * .22, y0 + .1, -h + .15], [0, 0, -sg * .9], 'o2up' + b.suf, [[sg * 3.3, 3.2, -h - .4]]); o2('o2down' + b.suf, [X0 + sg * .15, y0 - .95, -h - 1.45], [0, 0, -sg * .9], 'o2down' + b.suf, [[sg * 3.5, 2.2, -h - 1.2], [sg * 3.0, 3.4, -h - .9]]);
+      o2('o2up' + b.suf, q3([X0 + sg * .22, y0 + .1, -h + .15]), [0, 0, -sg * .9 * fx], 'o2up' + b.suf, [q3([sg * 3.3, 3.2, -h - .4])]); o2('o2down' + b.suf, q3([X0 + sg * .15, y0 - .95, -h - 1.45]), [0, 0, -sg * .9 * fx], 'o2down' + b.suf, [q3([sg * 3.5, 2.2, -h - 1.2]), q3([sg * 3.0, 3.4, -h - .9])]);
     }
   } else {
     P('exhaust', 'air', [-2.6, 1.0, 0], g => {

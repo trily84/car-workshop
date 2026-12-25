@@ -1,8 +1,9 @@
-// Eleven engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
+// Twelve engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil, bake } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
 import { buildFront } from './body.js';
+import { buildMid, EZ } from './mid.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const paint = color => new THREE.MeshPhysicalMaterial({ color, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, vertexColors: true }), tint = m => (m.userData.paint = m.color.getHex(), soil(m, { car: 1, mud: 1, low: -4.6, top: 2.7, dust: .42, scale: .55 }));
 
@@ -32,6 +33,8 @@ SPECS.m4 = { ...SPECS.i4, name: 'MV4', full: '2.5L inline-four minivan', style: 
 SPECS.m6 = { ...SPECS.v6, name: 'MV6', full: '3.5L V6 minivan', style: 'Family minivan, Kia Carnival-style', angle: 'Sits sideways, 60° between banks', pos: [-.9, -.55, -.35], ry: -PI / 2, paint: 0x4a5148, eng: 'v6',
   van: { crew: 1, w: 9.8, up: 1.1, drop: .5, z0: 3.2, ex: .5, bot: -2.8, bo: .16, hi: .75, zb: -43.4, wb: 30.9, over: 11.1, dp: 2.8, tx: .46, h: 7.5, zB: -17.0, zC: -28.2, zS: -24.6, sill: .05, slab: curvy(4.0, .55, .14), mir: 1.15, chrome: 1, py: -.6, br: .62, rails: 1, bar: 1,
     lamp: [[7.3, 4.3], [10.4, 4.5], [10.8, 4.4], [10.7, 3.2], [7.3, 3.2]], tailH: [[-5.4, 0], [-8.2, .38], [-10.9, .72], [-13.0, .905], [-16, .98], [-23, 1], [-33, .985], [-39.6, .94], [-41.3, .85], [-42.3, .60], [-43.1, .24], [-43.4, 0]] } };
+// mid-engine supercar: the V12 is turned around behind the seats, gearbox forward (mid.js)
+SPECS.x12 = { ...SPECS.v12, name: 'X12', full: '6.5L V12 mid-engine supercar', style: 'Mid-engine Italian supercar, Lamborghini Aventador-style', order: [1, 12, 4, 9, 2, 11, 6, 7, 3, 10, 5, 8], pos: [0, -.55, EZ], ry: 0, turn: Math.PI, oil: '5W-40', paint: 0x5fc41e, sport: 1, mid: 1, eng: 'v12' };
 
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
   const T = c.truck || c.van, up = T?.up || 0, R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0, fall = bay.fall = z => { if (!T?.drop) return 0; const t = Math.max(0, Math.min(1, (z + 4.5) / (F + 5.5))); return T.drop * t * t * (3 - 2 * t); };
@@ -55,9 +58,12 @@ function shell(bay, c) { // painted body: one smooth surface swept around the ba
 
 export function buildBay(key) {
   const c = SPECS[key], bay = new Bay(key), R = bay.root, E = new THREE.Group(); bay.spec = c;
-  E.position.set(...c.pos); E.rotation.y = c.ry; R.add(E); R.updateMatrixWorld(true);
+  E.position.set(...c.pos); E.rotation.y = c.turn ?? c.ry; R.add(E); R.updateMatrixWorld(true);
   c.exh = c.turbo ? 'turbo' : 'exhaust';
   const G = buildEngine(bay, E, c), W = p => E.localToWorld(V(...p)).toArray(), P = (id, sys, ex, f, o) => bay.part(R, id, sys, ex, f, o);
+  if (c.mid) { const PT = tint(paint(c.paint)); bay.plate = (x, a, b) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, a, b); x.strokeStyle = '#1d3f7a'; x.lineWidth = 8; x.strokeRect(12, 12, a - 24, b - 24); x.fillStyle = '#1d3f7a'; x.textAlign = 'center'; x.font = '700 124px Barlow,Arial'; x.fillText(c.name + ' 770', a / 2, b * .68); };
+    buildMid(bay, c, E, G, { P: PT, circuits, route: (TP, trunk) => { for (const t of Object.values(bay.term)) { t.w = t.parent.localToWorld(t.p.clone()); t.viaW = t.via.map(a => t.parent.localToWorld(a.clone())); } const near = v => TP.reduce((b, p, i) => { const d = p.distanceToSquared(v); return d < b[0] ? [d, i] : b; }, [1e9, 0])[1];
+      P('harness', 'charge', [0, 1.9, 0], g => { hose(g, M.satin, TP.filter((_, i) => i % 5 == 0), .13, { ribs: 1, pitch: .07, seg: 14 }); for (const [name, t] of Object.entries(bay.term)) { if (name === 'Bneg') continue; const i = near(t.viaW.at(-1) || t.w), big = /Bpos|starterB|altB/.test(name), up = t.w.clone().add(V(0, .1, 0)); hose(g, big ? M.red : M.satin, [t.w, ...(t.viaW.length ? t.viaW : [up, up.clone().lerp(TP[i], .5).add(V(0, .14, 0))]), TP[i]], big ? .085 : .05, { seg: 8, dens: 7 }); } }); } }); return bay; }
   shell(bay, c);
   const side = !!c.ry, fz = c.front; // side = engine sits sideways
 
@@ -148,13 +154,13 @@ export function buildBay(key) {
 }
 
 /* wire: [from, to, colour, thickness, what it does] */
-function circuits(c, side, trunk) {
-  const cyl = [...c.order].sort((a, b) => a - b), red = '#d3271c', blk = '#2b2b2b', yel = '#e2a900', blu = '#1f6fd0', grn = '#1f9a55', org = '#ea6a12', pur = '#8a45b8', src = trunk ? 'jump post, fed by the battery in the trunk' : 'battery positive', b2 = c.vee;
+function circuits(c, side, trunk, mid) {
+  const cyl = [...c.order].sort((a, b) => a - b), red = '#d3271c', blk = '#2b2b2b', yel = '#e2a900', blu = '#1f6fd0', grn = '#1f9a55', org = '#ea6a12', pur = '#8a45b8', src = mid ? 'jump post, fed by the battery in the nose' : trunk ? 'jump post, fed by the battery in the trunk' : 'battery positive', b2 = c.vee;
   return {
     start: { name: 'Starting', test: 'While cranking, battery voltage should stay above about 9.6 V. Lower means a weak battery or a starter pulling too much current.', wires: [['Bpos', 'starterB', red, .075, `Heavy cable from the ${src} to the starter. Always live.`], ['Bpos', 'relay', red, .045, 'Battery feed to the starter relay in the fuse box.'], ['ecuA', 'relay', blu, .028, 'The computer switches the relay on when you press start.'], ['relay', 'starterS', yel, .04, 'Relay output to the solenoid. 12 V here with no crank means a bad starter or ground.'], ['gnd', 'Bneg', blk, .07, 'Ground path back to battery negative.']] },
     charge: { name: 'Charging', test: 'Engine running: 13.5 to 14.8 V at the battery. Around 12.6 V or falling means the alternator is not charging.', wires: [['altB', 'Bpos', red, .075, 'Alternator output back to the battery.'], ['ecuA', 'altL', blu, .028, 'Computer control: sets how hard the alternator works.'], ['Bpos', 'fuse', red, .05, 'Main feed that powers the fuse box.'], ['gnd', 'Bneg', blk, .06, 'Ground path back to battery negative.']] },
     ignite: { name: 'Ignition', test: 'Key on: 12 V at every coil power pin. Misfire on one cylinder? Swap its coil with a neighbor and see if the code moves.', wires: [...cyl.map(i => ['fuse', 'coil' + i, red, .026, 'Fused 12 V to the coils.']), ...cyl.map(i => ['ecuA', 'coil' + i, yel, .024, 'One trigger wire per coil, so the computer times each spark.']), ['ckp', 'ecuB', grn, .026, 'Crank sensor signal: engine speed and position.'], ['cmp', 'ecuB', pur, .026, 'Cam sensor signal: which cylinder is on its power stroke.']] },
     inject: { name: 'Injection', test: c.turbo ? 'Direct injectors fire at about 65 V from the computer. Check them with a scan tool, never with a test light.' : 'Key on: 12 V at every injector. The computer opens each one by grounding its other wire.', wires: [...(c.turbo ? [] : cyl.map(i => ['fuse', 'inj' + i, red, .026, 'Fused 12 V to the injectors.'])), ...cyl.map(i => ['ecuB', 'inj' + i, org, .024, c.turbo ? 'Boosted high-voltage pulse from the computer to each injector.' : 'The computer grounds this wire to open one injector.']), ['maf', 'ecuB', grn, .026, 'Airflow sensor: how much air is coming in.'], ['throttle', 'ecuA', pur, .026, 'Throttle motor drive and position feedback.'], ['o2up', 'ecuA', blu, .026, 'Upstream oxygen sensor: is the mix rich or lean?'], ['o2down', 'ecuA', '#17a3a3', .026, 'Downstream oxygen sensor: is the catalytic converter working?'], ...(b2 ? [['o2up2', 'ecuA', blu, .026, 'Upstream oxygen sensor: is the mix rich or lean?'], ['o2down2', 'ecuA', '#17a3a3', .026, 'Downstream oxygen sensor: is the catalytic converter working?']] : [])] },
-    fan: { name: 'Cooling fan', test: 'Fan not running when hot? Check the fuse, then swap the relay, then look for 12 V at the fan plug. Power but no spin means a dead motor.', wires: [['Bpos', 'fuse', red, .045, 'Battery feed to the fuse box.'], ['relay', 'fan', red, .045, 'Fused power from the fan relay to the fan motor.'], ...(side ? [['relay', 'fan2', red, .045, 'Fused power from the fan relay to the fan motor.']] : []), ['ect', 'ecuB', grn, .028, 'Coolant temperature sensor tells the computer the engine is hot.'], ['ecuA', 'relay', blu, .028, 'The computer switches the fan relay on.'], ['gnd', 'Bneg', blk, .05, 'Ground path back to battery negative.']] }
+    fan: { name: 'Cooling fan', test: 'Fan not running when hot? Check the fuse, then swap the relay, then look for 12 V at the fan plug. Power but no spin means a dead motor.', wires: [['Bpos', 'fuse', red, .045, 'Battery feed to the fuse box.'], ['relay', 'fan', red, .045, 'Fused power from the fan relay to the fan motor.'], ...(side || mid ? [['relay', 'fan2', red, .045, 'Fused power from the fan relay to the fan motor.']] : []), ['ect', 'ecuB', grn, .028, 'Coolant temperature sensor tells the computer the engine is hot.'], ['ecuA', 'relay', blu, .028, 'The computer switches the fan relay on.'], ['gnd', 'Bneg', blk, .05, 'Ground path back to battery negative.']] }
   };
 }

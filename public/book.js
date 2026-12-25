@@ -2,7 +2,7 @@
 import { JOBS, GROUPS } from './jobs.js';
 import { spk, para, pic } from './game.js';
 import { ico } from './icons.js';
-const LV = ['', 'Easy', 'Medium', 'Expert'], E = { i4: 'I4', i6: 'I6', v6: 'V6', v8: 'V8', v12: 'V12', s8: 'GT8', s12: 'GT12', p8: 'T8', p6: 'T6', m4: 'MV4', m6: 'MV6' }, on = (j, k) => j.cars.split(' ').includes(k);
+const LV = ['', 'Easy', 'Medium', 'Expert'], E = { i4: 'I4', i6: 'I6', v6: 'V6', v8: 'V8', v12: 'V12', s8: 'GT8', s12: 'GT12', p8: 'T8', p6: 'T6', m4: 'MV4', m6: 'MV6', x12: 'X12' }, on = (j, k) => j.cars.split(' ').includes(k);
 const text = Object.fromEntries(JOBS.map(j => [j.id, [j.name, j.says, j.group, j.cause, j.fix, j.tools, j.clues, j.tests, j.parts].flat(3).join(' ').toLowerCase()]));
 export const jobsFor = (part, key) => JOBS.filter(j => on(j, key) && j.fix.includes(part));
 export function makeBook({ snd, voice, engine, showPart, onOpen }) {

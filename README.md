@@ -1,6 +1,6 @@
 # Car Mechanic Garage
 
-A 3D car mechanic game for the browser. Eleven cars (I4, I6, V6, V8, V12, the GT8 and GT12 sports cars, and the T8 and T6 four-door pickups, and the MV4 and MV6 minivans), 52 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
+A 3D car mechanic game for the browser. Twelve cars (I4, I6, V6, V8, V12, the GT8 and GT12 sports cars, and the T8 and T6 four-door pickups, the MV4 and MV6 minivans, and the mid-engine X12 supercar), 52 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
 
 - `public/` is the whole site. There is no build step; Netlify serves it as it is.
 - `public/guide.html` is the repair guide for grown-ups.
@@ -14,6 +14,7 @@ A 3D car mechanic game for the browser. Eleven cars (I4, I6, V6, V8, V12, the GT
 | `book.js` | Repair guide inside the game |
 | `data.js` | Text for each part |
 | `engine.js`, `bay.js`, `body.js`, `rear.js`, `cabin.js`, `garage.js`, `kit.js` | 3D models |
+| `mid.js`, `cockpit.js` | The mid-engine car: its body, layout and own part descriptions (`MIDINFO`), and its dashboard |
 | `hands.js` | Repair work done on the car: wrench, torque wrench, brush, jug, plugs, lift and so on |
 | `players.js` | First screen: list of players, avatar maker |
 | `faces.js`, `badge.js` | Customer portraits and player avatars, and the badges of the made-up car makes |
