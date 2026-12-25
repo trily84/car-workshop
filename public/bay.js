@@ -1,4 +1,4 @@
-// Nine engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
+// Eleven engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil, bake } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
@@ -24,12 +24,20 @@ SPECS.p8 = { ...SPECS.v8, name: 'T8', full: '5.0L V8 pickup', style: 'Full-size 
   truck: { crew: 1, w: 9.6, up: 1.15, bot: -3.0, zb: -28.6, wb: 36.8, over: 12.0, h: 8.0, zB: -17.3, zS: -25.8, rail: .3, sill: .075, slab, mir: 1.25, chrome: 1, step: 1, word: 'IRONVALE' } };
 SPECS.p6 = { ...SPECS.v6, name: 'T6', full: '3.5L V6 pickup', style: 'Midsize off-road pickup, Toyota Tacoma-style', paint: 0xb39662, eng: 'v6',
   truck: { crew: 1, w: 9.2, up: 1.0, bot: -2.5, zb: -24.8, wb: 32.6, over: 11.2, h: 7.0, zB: -16.2, zS: -22.4, rail: .2, sill: .08, slab, mir: 1.05, flare: 1, rack: 1, word: 'KITSURO' } };
+// two minivans, sized after a Sienna and a Carnival: drop is how far the hood falls toward the nose, zC the back edge of the sliding door
+const curvy = (y1, tuck, hollow) => y => y > y1 ? .1 + tuck * Math.min(1.2, (y - y1) / 1.5) ** 1.4 : y > -.4 ? .1 + hollow * Math.sin(Math.PI * (y1 - y) / (y1 + .4)) ** .9 : .1 + .45 * (-.4 - y) / 2.4;
+SPECS.m4 = { ...SPECS.i4, name: 'MV4', full: '2.5L inline-four minivan', style: 'Family minivan, Toyota Sienna-style', paint: 0x3d6b8c, eng: 'i4',
+  van: { crew: 1, w: 9.7, up: 1.1, drop: 1.0, z0: 1.9, ex: .58, bot: -2.8, bo: .1, hi: .1, zb: -43.2, wb: 30.6, over: 11.4, dp: 4.2, tx: .56, h: 7.2, zB: -17.0, zC: -28.0, zS: -24.6, sill: .05, slab: curvy(3.5, .62, .3), mir: 1.1, chrome: 1, py: -.75, br: .55, fv: 1, curve: 1,
+    lamp: [[6.6, 3.95], [9.9, 4.65], [10.7, 4.6], [10.6, 3.7], [7.0, 3.0]], tailH: [[-5.4, 0], [-8.4, .38], [-11.2, .70], [-13.6, .895], [-16.8, .98], [-23, 1], [-31, .97], [-37.2, .90], [-39.6, .80], [-41.2, .60], [-42.6, .24], [-43.2, 0]] } };
+SPECS.m6 = { ...SPECS.v6, name: 'MV6', full: '3.5L V6 minivan', style: 'Family minivan, Kia Carnival-style', angle: 'Sits sideways, 60° between banks', pos: [-.9, -.55, -.35], ry: -PI / 2, paint: 0x4a5148, eng: 'v6',
+  van: { crew: 1, w: 9.8, up: 1.1, drop: .5, z0: 3.2, ex: .5, bot: -2.8, bo: .16, hi: .75, zb: -43.4, wb: 30.9, over: 11.1, dp: 2.8, tx: .46, h: 7.5, zB: -17.0, zC: -28.2, zS: -24.6, sill: .05, slab: curvy(4.0, .55, .14), mir: 1.15, chrome: 1, py: -.6, br: .62, rails: 1, bar: 1,
+    lamp: [[7.3, 4.3], [10.4, 4.5], [10.8, 4.4], [10.7, 3.2], [7.3, 3.2]], tailH: [[-5.4, 0], [-8.2, .38], [-10.9, .72], [-13.0, .905], [-16, .98], [-23, 1], [-33, .985], [-39.6, .94], [-41.3, .85], [-42.3, .60], [-43.1, .24], [-43.4, 0]] } };
 
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
-  const up = c.truck?.up || 0, R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
+  const T = c.truck || c.van, up = T?.up || 0, R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0, fall = bay.fall = z => { if (!T?.drop) return 0; const t = Math.max(0, Math.min(1, (z + 4.5) / (F + 5.5))); return T.drop * t * t * (3 - 2 * t); };
   bay.part(R, 'body', 'body', [0, 0, 0], g => {
-    P.side = THREE.DoubleSide; for (const e of [-1, 1]) hose(g, M.rubber, [[e * 5.68, 4.42 + up, back], [e * 5.68, 4.45 + up, 0], [e * 5.66, 4.4 + up, F - .4]], .09, { seg: 10 });
-    if (up) { for (const e of [-1, 1]) box(g, P, .1, up + .75, F - back - .3, [e * 5.6, 4.02 + up / 2, (F + back) / 2], Y, .03); box(g, M.black, 11.2, up + .3, .12, [0, 4.3 + up / 2, back - .02], Y, .03); } // hood seal
+    P.side = THREE.DoubleSide; for (const e of [-1, 1]) hose(g, M.rubber, [[e * 5.68, 4.42 + up, back], [e * 5.68, 4.45 + up - fall(0), 0], ...(T?.drop ? [[e * 5.67, 4.44 + up - fall(F / 2), F / 2]] : []), [e * 5.66, 4.4 + up - fall(F), F - .4]], .09, { seg: 10 });
+    if (up) { for (const e of [-1, 1]) if (T.drop) { const zz = each(9, i => back + .1 + (F - back - .4) * i / 8); extr(g, P, [...zz.map(z => [-z, 3.6]), ...zz.slice().reverse().map(z => [-z, 4.38 + up - fall(z)])], .08, [e * 5.6 - .04, 0, 0], [0, PI / 2, 0], .01); } else box(g, P, .1, up + .75, F - back - .3, [e * 5.6, 4.02 + up / 2, (F + back) / 2], Y, .03); box(g, M.black, 11.2, up + .3, .12, [0, 4.3 + up / 2, back - .02], Y, .03); } // hood seal
     for (const e of [-1, 1]) {
       box(g, P, .12, 4.4, F - back - 1.1, [e * (W - .02), 1.6, (F + back) / 2 - .5], Y, .04); box(g, P, .55, .1, F - back - 1.4, [e * (W - .25), 3.7, (F + back) / 2 - .4], Y, .04); each(9, i => bolt(g, [e * (W - .22), 3.75, back + 1 + i * (F - back - 2.4) / 8], Y, .075, M.black));
       box(g, P, .75, .95, F - back - .4, [e * 4.95, -.7, (F + back) / 2], Y, .12); // frame rail
@@ -39,7 +47,7 @@ function shell(bay, c) { // painted body: one smooth surface swept around the ba
     box(g, M.plastic, 11, .16, 1.15, [0, 4.32 + up, back - .2], [.1, 0, 0], .05); each(46, i => box(g, M.satin, .1, .05, .7, [-4.9 + i * .218, 4.42 + up, back - .2], [.1, 0, 0], .01));
     for (const x of [-3.2, 1.2]) { cyl(g, M.black, .16, .3, [x, 4.5 + up, back - .2]); box(g, M.black, 3.6, .1, .16, [x + 1.7, 4.62 + up, back - .45], [0, .06, 0], .03); }
     const lk = bay.latch = new THREE.Group(); lk.userData.bright = true; box(lk, M.black, 9.6, .42, .5, [0, 4.02, F - .45], Y, .08); box(g, M.black, 9.2, .5, .5, [0, -1.35, F - .5], Y, .08); each(8, i => bolt(lk, [-4.2 + i * 1.2, 4.24, F - .45], Y, .08)); // radiator support, tucked away when the hood is shut
-    box(lk, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(lk, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI); g.parent.add(lk); lk.userData.part = null; bake(lk); lk.position.y += up * .8;
+    box(lk, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(lk, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI); g.parent.add(lk); lk.userData.part = null; bake(lk); lk.position.y += T?.drop ? up - T.drop + .02 : up * .8;
     box(g, M.black, 9.2, .45, 1.1, [0, -2.15, -1.2], Y, .15); for (const e of [-1, 1]) box(g, M.black, .9, .5, 2.4, [e * 4.3, -1.85, -1.2], Y, .15);
   });
   buildFront(bay, c, P, F, back, tz);
@@ -107,7 +115,8 @@ export function buildBay(key) {
     const dir = side ? [-1, 0, 0] : [0, 0, -1], m = V(...in1).add(V(...dir).multiplyScalar(.45)).toArray();
     cyl(g, M.satin, .4, .55, m, side ? X : Z); box(g, M.satin, .3, .2, .4, [m[0], m[1] + .44, m[2]], Y, .04); connector(g, [m[0], m[1] + .55, m[2]], Y, M.plastic, .8); bay.pin('maf', R, [m[0], m[1] + .85, m[2]], side ? [] : m[0] < 0 ? [[-5.15, 3.95, m[2] - .3], [-5.15, 3.95, -2.9]] : [[5.15, 3.95, m[2] - .3], [5.15, 3.95, .9]]);
     const a = V(...m).add(V(...dir).multiplyScalar(.25)).toArray(), ribs = u => .4;
-    if (side) hose(g, M.rubber, [a, [a[0] - .35, a[1], a[2] + .15], [tb[0] + .75, 2.9, 1.1], [tb[0] + .75, tb[1] + .1, tb[2] - .1], [tb[0] + .15, tb[1], tb[2]]], ribs, { ribs: 1, clamps: 1, pitch: .16, seg: 26 });
+    if (side && c.vee) hose(g, M.rubber, [a, [a[0] - .5, a[1] + .45, a[2] + .25], [.4, 4.35, 1.0], [-2.2, 4.4, .9], [tb[0] - .75, tb[1] + .35, .1], [tb[0] - .8, tb[1], tb[2]], [tb[0] - .15, tb[1], tb[2]]], u => .37, { ribs: 1, clamps: 1, pitch: .16, seg: 26 });
+    else if (side) hose(g, M.rubber, [a, [a[0] - .35, a[1], a[2] + .15], [tb[0] + .75, 2.9, 1.1], [tb[0] + .75, tb[1] + .1, tb[2] - .1], [tb[0] + .15, tb[1], tb[2]]], ribs, { ribs: 1, clamps: 1, pitch: .16, seg: 26 });
     else if (c.turbo) hose(g, M.rubber, [a, [a[0] + .1, a[1] - .1, a[2] - .3], [-2.7, 2.35, 2.55], [-2.35, 2.02, 2.05]], ribs, { ribs: 1, clamps: 1, pitch: .16, seg: 26 });
     else { const s = Math.sign(A[0]); hose(g, M.rubber, [a, [a[0], a[1] + .15, a[2] - .3], [s * 2.6, Math.max(3.7, tb[1] - .2), tb[2] + .55], [s * 1.0, tb[1] + .05, tb[2] + 1.05], [0, tb[1], tb[2] + .75], [0, tb[1], tb[2] + .2]], ribs, { ribs: 1, clamps: 1, pitch: .16, seg: 26 }); }
   }, { needs: c.turbo ? ['charge'] : [], lab: 1 });
@@ -116,7 +125,7 @@ export function buildBay(key) {
   /* wiring: every circuit runs through the visible main harness */
   bay.root.updateMatrixWorld(true);
   const ctop = i => W(G.banks[0].at([G.banks[0].tilt ? 0 : 1.45, 4.12, i]));
-  const trunk = curve(side ? [[4.2, 3.55, -.2], [3.6, 3.9, -1.15], [2.2, 3.95, -1.3], [1.35, 4.2, -.2], [.9, 4.2, .85], [-.6, 4.2, .95], [-2.2, 4.2, .95], [-3.7, 4.15, .7]]
+  const trunk = curve(side && c.vee ? [[4.2, 3.55, -.2], [3.6, 3.95, -1.0], [2.9, 4.3, -1.5], [2.1, 4.75, -2.9], [.4, 4.75, -3.5], [-1.5, 4.7, -3.5], [-3.0, 4.4, -3.2], [-4.1, 4.0, -2.4]] : side ? [[4.2, 3.55, -.2], [3.6, 3.9, -1.15], [2.2, 3.95, -1.3], [1.35, 4.2, -.2], [.9, 4.2, .85], [-.6, 4.2, .95], [-2.2, 4.2, .95], [-3.7, 4.15, .7]]
     : c.vee ? [[-4.05, 3.7, trunkBatt ? -3.9 : .3], [-3.7, 3.95, -2.2], [-3.3, 4.1, -3.4], [-1.5, 4.15, -3.7], [.4, 4.15, -3.75], [2.2, 4.1, -3.5], [3.3, 4.05, -2.2], [3.8, 3.8, -.4]]
       : [[-4.0, 3.8, -4.0], [-2.6, 4.1, -3.7], [-.4, 4.25, -3.5], [1.0, 4.3, -3.1], [1.42, 4.22, -2.1], [1.45, 4.2, 0], [1.45, 4.2, 2.6]]);
   const TP = trunk.getSpacedPoints(160), near = v => TP.reduce((b, p, i) => { const d = p.distanceToSquared(v); return d < b[0] ? [d, i] : b; }, [1e9, 0])[1];

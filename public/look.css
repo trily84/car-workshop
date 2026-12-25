@@ -82,3 +82,6 @@ em{font-style:normal}.steps em,.tiles em,.chips.col em{position:absolute;right:-
 #tagbtn{display:none}.job #tagbtn{display:inline-flex;position:absolute;right:12px;top:16px;z-index:3;min-height:44px;padding:6px 14px;background:#1d1f22f2;border-color:#55595f;color:#fff}@media(max-width:620px),(max-height:560px){.job #tagbtn{right:8px;top:10px;padding:4px 10px;font-size:15px}}
 #splash.fail #sload{display:block!important}#splash.fail #spick{display:none!important}
 #panel .shelf .spk{margin:0}.toolgrid li{position:relative}#desk .toolgrid .spk{position:absolute;top:6px;right:6px;margin:0;width:38px;min-width:0;height:38px;min-height:38px;padding:0;border:0;border-radius:50%;background:#1d1f22e6;color:#ffc21a}#desk .toolgrid .spk.on{background:#ffc21a;color:#17181a}
+
+/* eleven cars in the picker: compact on tablets, two rows on phones */
+#jobs,#manual,#home{white-space:nowrap;flex:none}#engines{min-width:0}@media(min-width:621px){#engines button{min-width:0;padding-inline:clamp(5px,.95vw,14px);font-size:clamp(15px,1.55vw,20px)}}@media(max-width:620px){#engines{flex-wrap:wrap}#engines button{flex:1 0 15%;min-height:36px;font-size:18px}}

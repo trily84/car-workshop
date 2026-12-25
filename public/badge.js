@@ -1,6 +1,6 @@
 // The car makes invented for this game, and their badges. Used on the cars and next to their names on screen.
 import { THREE, V, extr } from './kit.js';
-export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro' };
+export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro', m4: 'Kitsuro', m6: 'Haneul' };
 const mir = p => [...p, ...p.slice().reverse().filter(q => q[0]).map(q => [-q[0], q[1]])]; // right half, top to bottom, then mirrored
 const ART = {
   Nordhawk: { rim: mir([[0, 1.06], [.5, .96], [.96, .98], [.94, .1], [.7, -.55], [0, -1.12]]), enamel: 0x7c1f24, css: '#8f2329',
@@ -11,6 +11,8 @@ const ART = {
     marks: [[[-.82, -.4], [-.34, .3], [-.12, .02], [.2, .62], [.82, -.4], [.4, -.4], [.16, .05], [-.06, -.4]]] }, // mountain peaks
   Ironvale: { rim: mir([[0, .8], [.9, .8], [1.22, .5], [1.22, -.5], [.9, -.8], [0, -.8]]), enamel: 0x2b2f36, css: '#343a43',
     marks: [[[-.95, .34], [-.5, .42], [.82, .42], [.82, .2], [.4, .08], [.26, -.16], [.52, -.36], [.52, -.52], [-.5, -.52], [-.5, -.36], [-.24, -.16], [-.3, .06], [-.6, .16]]] }, // an anvil
+  Haneul: { rim: mir([[0, 1.0], [.55, .92], [1.0, .55], [1.15, 0], [1.0, -.55], [.55, -.92], [0, -1.0]]), enamel: 0x7a2f45, css: '#8a3650',
+    marks: [mir([[0, .76], [.52, .22], [0, -.36]]), [[-.08, -.36], [.08, -.36], [.3, -.6], [.16, -.78], [.02, -.62], [-.14, -.8], [-.28, -.66]]], holes: [Array.from({ length: 14 }, (_, i) => [Math.sin(i * Math.PI / 7) * .17, .2 + Math.cos(i * Math.PI / 7) * .17])] }, // a kite
   Velastro: { rim: [[0, 1.12], [1.3, .3], [.82, -.92], [-.82, -.92], [-1.3, .3]], enamel: 0x1b6f8e, css: '#1f7a9b',
     marks: [[[.42, .62], [.52, .24], [.88, .16], [.54, -.02], [.5, -.4], [.28, -.1], [-.86, -.62], [.02, .1], [.0, .14], [.3, .26]]] } // a comet
 };
