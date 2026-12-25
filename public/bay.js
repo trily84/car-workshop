@@ -1,4 +1,4 @@
-// Five engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
+// Nine engine bays: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil, bake } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
@@ -17,20 +17,29 @@ export const SPECS = {
 SPECS.s8 = { ...SPECS.v8, name: 'GT8', full: '5.7L V8 sports car', style: 'Front-engine American sports car-style', paint: 0xd9a400, sport: 1, eng: 'v8' };
 SPECS.s12 = { ...SPECS.v12, name: 'GT12', full: '5.4L V12 supercar', style: 'Front-engine Italian supercar-style', paint: 0xd4500e, sport: 1, eng: 'v12' };
 
+// two four-door pickups, sized after an F-150 and a Tacoma: w half width, zb back of the cab, wb wheelbase, over rear overhang, h cab height, rail bed side above the doors
+SPECS.v8.truck = {};
+const slab = y => y > 4.0 ? .1 + .62 * ((y - 4.0) / 1.05) ** 1.3 : y > -.3 ? .1 + .2 * Math.sin(Math.PI * (4.0 - y) / 4.3) ** .8 : .1 + .4 * (-.3 - y) / 2.7; // flat modern sides with a crease under the windows and one along the sill
+SPECS.p8 = { ...SPECS.v8, name: 'T8', full: '5.0L V8 pickup', style: 'Full-size American pickup, F-150-style', order: [1, 5, 4, 8, 6, 3, 7, 2], banks: [{ tilt: 45, I: -1, cyl: [5, 6, 7, 8] }, { tilt: -45, I: 1, cyl: [1, 2, 3, 4] }], oil: '5W-20', paint: 0xb10f16, eng: 'v8',
+  truck: { crew: 1, w: 9.6, up: 1.15, bot: -3.0, zb: -28.6, wb: 36.8, over: 12.0, h: 8.0, zB: -17.3, zS: -25.8, rail: .3, sill: .075, slab, mir: 1.25, chrome: 1, step: 1, word: 'IRONVALE' } };
+SPECS.p6 = { ...SPECS.v6, name: 'T6', full: '3.5L V6 pickup', style: 'Midsize off-road pickup, Toyota Tacoma-style', paint: 0xb39662, eng: 'v6',
+  truck: { crew: 1, w: 9.2, up: 1.0, bot: -2.5, zb: -24.8, wb: 32.6, over: 11.2, h: 7.0, zB: -16.2, zS: -22.4, rail: .2, sill: .08, slab, mir: 1.05, flare: 1, rack: 1, word: 'KITSURO' } };
+
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
-  const R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
+  const up = c.truck?.up || 0, R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0;
   bay.part(R, 'body', 'body', [0, 0, 0], g => {
-    P.side = THREE.DoubleSide; for (const e of [-1, 1]) hose(g, M.rubber, [[e * 5.68, 4.42, back], [e * 5.68, 4.45, 0], [e * 5.66, 4.4, F - .4]], .09, { seg: 10 }); // hood seal
+    P.side = THREE.DoubleSide; for (const e of [-1, 1]) hose(g, M.rubber, [[e * 5.68, 4.42 + up, back], [e * 5.68, 4.45 + up, 0], [e * 5.66, 4.4 + up, F - .4]], .09, { seg: 10 });
+    if (up) { for (const e of [-1, 1]) box(g, P, .1, up + .75, F - back - .3, [e * 5.6, 4.02 + up / 2, (F + back) / 2], Y, .03); box(g, M.black, 11.2, up + .3, .12, [0, 4.3 + up / 2, back - .02], Y, .03); } // hood seal
     for (const e of [-1, 1]) {
       box(g, P, .12, 4.4, F - back - 1.1, [e * (W - .02), 1.6, (F + back) / 2 - .5], Y, .04); box(g, P, .55, .1, F - back - 1.4, [e * (W - .25), 3.7, (F + back) / 2 - .4], Y, .04); each(9, i => bolt(g, [e * (W - .22), 3.75, back + 1 + i * (F - back - 2.4) / 8], Y, .075, M.black));
       box(g, P, .75, .95, F - back - .4, [e * 4.95, -.7, (F + back) / 2], Y, .12); // frame rail
       lathe(g, P, [[1.35, -1.8], [1.18, 0], [1.05, .22], [.85, .3], [.42, .3]], [e * 4.5, 3.35, tz]); cyl(g, M.rubber, .42, .2, [e * 4.5, 3.68, tz]); lathe(g, M.black, [[.42, .06], [.36, .18], [.2, .22], [0, .22]], [e * 4.5, 3.66, tz]); bolt(g, [e * 4.5, 3.86, tz], Y, .12); each(3, i => { const a = i * PI * 2 / 3 + .5; bolt(g, [e * 4.5 + Math.cos(a) * .7, 3.66, tz + Math.sin(a) * .7], Y, .1); });
     }
     box(g, P, 11, 5.8, .14, [0, 1.36, back + .1], Y, .04); box(g, M.rubber, 9.4, 3.4, .16, [0, 1.6, back + .22], Y, .08); each(14, i => cyl(g, M.satin, .13, .05, [-4.2 + (i % 7) * 1.4, i < 7 ? .6 : 2.6, back + .32], Z));
-    box(g, M.plastic, 11, .16, 1.15, [0, 4.32, back - .2], [.1, 0, 0], .05); each(46, i => box(g, M.satin, .1, .05, .7, [-4.9 + i * .218, 4.42, back - .2], [.1, 0, 0], .01));
-    for (const x of [-3.2, 1.2]) { cyl(g, M.black, .16, .3, [x, 4.5, back - .2]); box(g, M.black, 3.6, .1, .16, [x + 1.7, 4.62, back - .45], [0, .06, 0], .03); }
+    box(g, M.plastic, 11, .16, 1.15, [0, 4.32 + up, back - .2], [.1, 0, 0], .05); each(46, i => box(g, M.satin, .1, .05, .7, [-4.9 + i * .218, 4.42 + up, back - .2], [.1, 0, 0], .01));
+    for (const x of [-3.2, 1.2]) { cyl(g, M.black, .16, .3, [x, 4.5 + up, back - .2]); box(g, M.black, 3.6, .1, .16, [x + 1.7, 4.62 + up, back - .45], [0, .06, 0], .03); }
     const lk = bay.latch = new THREE.Group(); lk.userData.bright = true; box(lk, M.black, 9.6, .42, .5, [0, 4.02, F - .45], Y, .08); box(g, M.black, 9.2, .5, .5, [0, -1.35, F - .5], Y, .08); each(8, i => bolt(lk, [-4.2 + i * 1.2, 4.24, F - .45], Y, .08)); // radiator support, tucked away when the hood is shut
-    box(lk, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(lk, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI); g.parent.add(lk); lk.userData.part = null; bake(lk);
+    box(lk, M.steel, .7, .12, .4, [0, 4.28, F - .35], Y, .04); ring(lk, M.steel, .15, .04, [0, 4.42, F - .35], [0, 0, 0], PI); g.parent.add(lk); lk.userData.part = null; bake(lk); lk.position.y += up * .8;
     box(g, M.black, 9.2, .45, 1.1, [0, -2.15, -1.2], Y, .15); for (const e of [-1, 1]) box(g, M.black, .9, .5, 2.4, [e * 4.3, -1.85, -1.2], Y, .15);
   });
   buildFront(bay, c, P, F, back, tz);

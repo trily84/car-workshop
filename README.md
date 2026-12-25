@@ -1,6 +1,6 @@
 # Car Mechanic Garage
 
-A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
+A 3D car mechanic game for the browser. Nine cars (I4, I6, V6, V8, V12, the GT8 and GT12 sports cars, and the T8 and T6 four-door pickups), 52 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
 
 - `public/` is the whole site. There is no build step; Netlify serves it as it is.
 - `public/guide.html` is the repair guide for grown-ups.
