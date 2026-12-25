@@ -1,4 +1,5 @@
-import { THREE, V, hose, twin, DIRT } from './kit.js';
+import { THREE, V, hose, twin, DIRT, LITE } from './kit.js';
+import { goLite } from './lite.js';
 import { OrbitControls } from './lib/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from './lib/addons/environments/RoomEnvironment.js';
 import { SPECS, buildBay } from './bay.js';
@@ -16,12 +17,13 @@ import { onReturn } from './resume.js';
 import { picOf } from './players.js';
 import { INFO, SYS, base, CIRCUIT_PARTS } from './data.js';
 const $ = q => document.querySelector(q), stage = $('#stage'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; stage.prepend(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 2));
+if (LITE) renderer.capabilities.getMaxAnisotropy = () => 1; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; stage.prepend(renderer.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .5, 320), ctl = new OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true; ctl.minDistance = 4; ctl.maxDistance = 135; ctl.maxPolarAngle = 2.5;
-const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .85;
-const sun = new THREE.DirectionalLight(0xfff4e4, 3.1); sun.position.set(-9, 20, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(innerWidth > 900 && navigator.maxTouchPoints < 2 ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -13, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun);
+if (!LITE) { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .85; }
+const sky = LITE ? new THREE.HemisphereLight(0xf2f6ff, 0x8a8078, 2.4) : null; if (sky) scene.add(sky); // the light version has no measured room light
+const sun = new THREE.DirectionalLight(0xfff4e4, 3.1); sun.position.set(-9, 20, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(LITE ? 1024 : innerWidth > 900 && navigator.maxTouchPoints < 2 ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -13, near: 2, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun);
 const rim = new THREE.DirectionalLight(0xbcd3ff, 1.1); rim.position.set(12, 9, -8); scene.add(rim);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); floor.rotation.x = -Math.PI / 2;  floor.receiveShadow = true; scene.add(floor);
 const garage = buildGarage(); scene.add(garage.root);
@@ -32,7 +34,7 @@ const snd = new Sound(), voice = new Voice(snd); let focus = null, fault = 'norm
 const offTool = id => /^(wheel|crankpulley)/.test(id) ? 'impact' : /^(hose|duct|charge|reservoir)/.test(id) ? 'hosetwist' : /^(coil|injector|maf|ecu|harness|headlight|camsensor|cranksensor)/.test(id) ? 'unplug' : /^(airbox|grille|front|undertray|washer)/.test(id) ? 'screw' : /^(oilcap|dipstick)/.test(id) ? 'tap' : id === 'pan' ? 'drain' : id === 'hood' ? 'hoodopen' : 'ratchet';
 const onTool = id => /^(coil|injector|ecu|harness|headlight|camsensor|cranksensor)/.test(id) ? 'plugin' : /^(oilcap|dipstick)/.test(id) ? 'tap' : id === 'hood' ? 'hoodclose' : 'torque';
 const soundOff = p => { snd.play(offTool(p.id)); snd.play('partoff', { at: /ratchet|impact/.test(offTool(p.id)) ? 1.2 : .3 }); }, soundOn = p => { snd.play('parton'); snd.play(onTool(p.id), { at: .45 }); };
-const bays = {}; let keep = []; let hot1 = null, buriedPart = false; const NOTES = { free: 'Tap any part to see what it does, how it fails and how it comes off.', wire: "Tap a line to trace that wire. Colors show each wire's job. Real cars use their own color codes, printed in the service manual." };
+const SEALED = /^(crank|pistons|cams\d?|valves|chain)$/; const bays = {}; let keep = []; let hot1 = null, buriedPart = false; const NOTES = { free: 'Tap any part to see what it does, how it fails and how it comes off.', wire: "Tap a line to trace that wire. Colors show each wire's job. Real cars use their own color codes, printed in the service manual." };
 let trace = null, hoodUp = true, lights = false, bay, key, mode = 'real', sys = null, circuit = 'start', sel = null, spread = 0, theta = 40, labels = (() => { try { const v = localStorage.getItem('cw:names'); return v ? v === '1' : innerWidth > 900; } catch { return innerWidth > 900; } })(), wires = new THREE.Group(), pulses = []; scene.add(wires);
 const nm = p => { const b = base(p.id), t = INFO[b][0], num = p.id.slice(b.length); return !num ? t : /coil|plug|injector/.test(b) ? `${t} ${num}` : /light|wheel|disc|strut|rearsusp|window/.test(b) ? `${t}, ${/wheel|disc|window/.test(b) ? ['front left', 'front right', 'rear left', 'rear right'][num - 1] : num === '1' ? 'left' : 'right'}` : `${t}, second bank`; };
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -124,7 +126,7 @@ function fly(v, now) { view = v; showView(); inside = v === 'dash'; if (v === 'u
 function press() { document.querySelectorAll('#engines button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key)); document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode)); $('#run').setAttribute('aria-pressed', !!bay?.running); $('#run span').textContent = bay?.running ? 'Stop' : 'Run'; for (const b of ['#labels', '#tagbtn']) $(b).setAttribute('aria-pressed', labels); $('#mute').innerHTML = ico(snd.muted ? 'mute' : 'sound'); $('#mute').setAttribute('aria-label', snd.muted ? 'Sound is off' : 'Sound is on'); $('#hood').setAttribute('aria-pressed', hoodUp); $('#lift').setAttribute('aria-pressed', !!lifted); TAIL.emissiveIntensity = lights ? 2.2 : .12; $('#lights').setAttribute('aria-pressed', lights); LED.emissiveIntensity = lights ? 2.6 : .25; BEAM.emissiveIntensity = lights ? 1.9 : 0; }
 function load(k, then) {
   $('#wait').hidden = false; $('#wait').textContent = `Building the ${SPECS[k].name}…`;
-  setTimeout(() => { const run = bay?.running; snd.stop('ac'); if (run) { fault = 'normal'; snd.stopEngine(); snd.startEngine(k); } if (bay) { bay.running = false; scene.remove(bay.root); } bay = bays[k] ??= buildBay(k); key = k; keep = [k, ...keep.filter(x => x !== k)]; for (const x of keep.splice(3)) { bays[x].root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); }); delete bays[x]; } bay.running = !!run; scene.add(bay.root); floor.position.y = bay.ground - (lifted ? bay.liftDrop : 0); if (inside) setTimeout(() => fly('dash'), 0); sel = null; tags(); press(); look(); panel(); $('#wait').hidden = true; poke(); then?.(); try { location.hash !== '#' + k && history.replaceState(null, '', '#' + k); } catch { } if (window.__still) step(0); }, 30);
+  setTimeout(() => { const run = bay?.running; snd.stop('ac'); if (run) { fault = 'normal'; snd.stopEngine(); snd.startEngine(k); } if (bay) { bay.running = false; scene.remove(bay.root); } bay = bays[k] ??= buildBay(k); key = k; keep = [k, ...keep.filter(x => x !== k)]; for (const x of keep.splice(LITE ? 1 : 3)) { bays[x].root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); }); delete bays[x]; } bay.running = !!run; scene.add(bay.root); floor.position.y = bay.ground - (lifted ? bay.liftDrop : 0); if (inside) setTimeout(() => fly('dash'), 0); sel = null; tags(); press(); look(); panel(); $('#wait').hidden = true; poke(); then?.(); try { location.hash !== '#' + k && history.replaceState(null, '', '#' + k); } catch { } if (window.__still) step(0); }, 30);
 }
 let tag = []; function tags() { $('#tags').innerHTML = ''; tag = [...bay.parts.values()].filter(p => p.lab).map(p => { const e = document.createElement('span'); e.textContent = nm(p); $('#tags').append(e); return [p, e, e.offsetWidth]; }); }
 function placeTags() {
@@ -135,13 +137,13 @@ function placeTags() {
 
 /* ---------- exhaust smoke ---------- */
 const PUFF = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, d = Math.random() * 30, r = 16 + Math.random() * 20, q = 64 + Math.cos(a) * d, w = 64 + Math.sin(a) * d, g = x.createRadialGradient(q, w, 0, q, w, r); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } return new THREE.CanvasTexture(c); })();
-const smoke = Array.from({ length: 70 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.userData = { life: 0 }; scene.add(s); return s; }); let puffT = 0;
+const smoke = Array.from({ length: LITE ? 26 : 70 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.userData = { life: 0 }; scene.add(s); return s; }); let puffT = 0;
 function smokeStep(dt) { // a thin haze at idle; more, bigger and darker puffs as the revs rise
   const r = Math.max(0, revving - 1) / 1.6, on = bay.running && mode === 'real' && bay.tips && garage.root.visible; let any = false; if (on && dt) { puffT += dt * (11 + 29 * r); while (puffT > 1) { puffT--; const s = smoke.find(q => !q.visible); if (!s) break; const t = bay.tips[Math.random() * bay.tips.length | 0], u = s.userData; s.position.set(t[0], t[1], t[2]); u.life = 0; u.max = 1.5 + Math.random() * .9 + r * 1.1; u.v = V((Math.random() - .5) * 1.6, 1.1 + Math.random() * 1.2 + r * 1.6, -(3 + 9 * r + Math.random() * 2)); u.s = .8 + Math.random() * .4; u.g = 2 + 4.2 * r; u.o = .5 + .22 * r; s.material.rotation = Math.random() * 6; const blue = fault === 'turbowhine', k = .93 - .3 * r; s.material.color.setRGB(blue ? k * .72 : k, blue ? k * .82 : k, blue ? 1 : k); s.visible = true; } }
   for (const s of smoke) if (s.visible) { any = true; const u = s.userData; u.life += dt; const f = u.life / u.max; if (f >= 1 || !garage.root.visible) { s.visible = false; continue; } s.position.addScaledVector(u.v, dt); u.v.z *= 1 - dt * 1.5; u.v.x *= 1 - dt; s.scale.setScalar(u.s + u.g * u.life); s.material.opacity = u.o * Math.min(1, f * 6) * (1 - f) ** 1.3; s.material.rotation += dt * .25; } return any; }
 
 /* ---------- loop ---------- */
-let shWide = null, dirty = true, last = 0, lit = -1, wasOn = false, sawLast = '', level = 2, touchT = 0, camT = 0, awake = false, still = 0, nap = 0; renderer.shadowMap.autoUpdate = false;
+let shLate = false, shWide = null, dirty = true, last = 0, lit = -1, wasOn = false, sawLast = '', level = 2, touchT = 0, camT = 0, awake = false, still = 0, nap = 0; renderer.shadowMap.autoUpdate = false;
 function poke() { dirty = true; wake(); }
 function step(dt) {
   if (!bay) return; let mv = false, amb = false, sh = dirty || !dt; // mv: something is moving, amb: only gentle motion (engine, smoke, sparks), sh: shadows changed
@@ -151,6 +153,7 @@ function step(dt) {
   if (settle > 0) { settle -= dt; mv = sh = true; } else if (inside && bay.dash?.ac) amb = true;
   for (const [o, fn] of bay.movers) fn(o, theta);
   for (const p of bay.parts.values()) { const goal = p.hand ?? (p.off ? 1 : 0), d = goal - p.t; if (p.hand != null) { if (d) mv = sh = true; p.t = goal; } else if (Math.abs(d) > .001) { p.t = calm || !dt ? goal : p.t + Math.sign(d) * Math.min(Math.abs(d), dt * 1.8); mv = sh = true; } const e = p.t * p.t * (3 - 2 * p.t); p.g.position.copy(p.ex).multiplyScalar(spread * 1.25 + e * 1.1); p.g.visible = p.t < .995 && !p.hide; }
+  if (LITE && mode === 'real' && !sys && !sel && !hot1 && spread < .02) { let open = false; for (const p of bay.parts.values()) if (p.shell && (p.t > 0 || p.ghost)) open = true; if (!open) for (const p of bay.parts.values()) if (SEALED.test(p.id)) p.g.visible = false; } // sealed inside the closed engine: nobody can see them, so don't draw them
   { const h = bay.parts.get('hood'), q = bay.hood, goal = hoodUp ? 0 : 1; if (q.shut !== goal) { mv = sh = true; q.shut = calm || !dt ? goal : hoodUp ? Math.max(0, q.shut - dt * 1.6) : Math.min(1, q.shut + dt * 1.6); } // the hood swings on its hinge
     const a = q.shut * q.shut * (3 - 2 * q.shut) * (q.ang - .012), c = Math.cos(a), s = Math.sin(a); h.g.rotation.x = a; h.g.position.y += q.p.y - (q.p.y * c - q.p.z * s) - .06 * q.shut; h.g.position.z += q.p.z - (q.p.y * s + q.p.z * c); q.rods.visible = !q.shut && !h.hide && h.t < .01 && spread < .02;
     q.lid.userData.part = h; q.lid.visible = q.shut > .985 && !h.hide && h.t < .01; bay.latch.visible = !q.lid.visible; { const f = bay.parts.get('front'); bay.cowl.visible = !q.lid.visible && f.g.visible; bay.cowl.position.copy(f.g.position); } if (!h.hide && h.t < .995) h.g.visible = !q.lid.visible && (q.shut > .3 || cam.position.clone().sub(q.p).dot(q.n) < 0 || cam.position.y < 9 || cam.position.distanceTo(ctl.target) > 40); q.rods.visible &&= h.g.visible; } // step aside when it would block the view from above
@@ -159,8 +162,8 @@ function step(dt) {
   if ((dashT -= dt) <= 0 && (inside || !dt)) { const on = bay.running; dashT = .1; drawDash(bay, { on: true, rpm: bay.running ? 750 * revving + (Math.random() - .5) * (fault === 'normal' ? 20 : 160) : 0, temp: bay.running && fault === 'growl' ? .9 : .5, warn: game?.active && game.job.at !== 'drive' ? game.warn() : bay.running ? WARN[fault] || [] : ['engine', 'battery', 'oil'] }); if (on || bay.dash.fresh) { amb = true; bay.dash.fresh = false; } }
   if (flyTo) { cam.position.lerp(flyTo[0], Math.min(1, dt * 6)); ctl.target.lerp(flyTo[1], Math.min(1, dt * 6)); mv = true; if (cam.position.distanceTo(flyTo[0]) < .05) flyTo = null; }
   if (hands.step(dt)) amb = true;
-  const turn = ctl.update(); if (turn) camT = performance.now(); level = mv || turn || dirty ? 2 : amb ? 1 : 0;
-  if (level) { const q = cam.position.clone(); q.y -= garage.root.position.y; for (const [k, s] of Object.entries(garage.sides)) s.g.visible = !s.out(q) && !(hot1 && /^[pe][01]$/.test(k)); if (garage.root.visible) garage.root.visible = q.y > .3; else if (mode === 'real' && !sys && !(focus && focus === sel) && !(buriedPart && hot1) && q.y > .3) garage.root.visible = true; floor.visible = false; let saw = garage.root.visible + '' + sun.castShadow; for (const g of Object.values(garage.sides)) saw += +g.g.visible; saw += bay.parts.get('hood').g.visible; if (saw !== sawLast) { sawLast = saw; sh = true; } if (sh && tier < 2) renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); hands.render(renderer); placeTags(); dirty = false; }
+  const turn = ctl.update(); if (turn) camT = performance.now(); level = mv || turn || dirty ? 2 : amb ? 1 : 0; if (LITE && shLate && !mv && !turn) level ||= 1;
+  if (level) { const q = cam.position.clone(); q.y -= garage.root.position.y; for (const [k, s] of Object.entries(garage.sides)) s.g.visible = !s.out(q) && !(hot1 && /^[pe][01]$/.test(k)); if (garage.root.visible) garage.root.visible = q.y > .3; else if (mode === 'real' && !sys && !(focus && focus === sel) && !(buriedPart && hot1) && q.y > .3) garage.root.visible = true; floor.visible = false; let saw = garage.root.visible + '' + sun.castShadow; for (const g of Object.values(garage.sides)) saw += +g.g.visible; saw += bay.parts.get('hood').g.visible; if (saw !== sawLast) { sawLast = saw; sh = true; } if (LITE) { shLate ||= sh; if (shLate && (!dt || !mv && !turn)) { shLate = false; if (tier < 2) renderer.shadowMap.needsUpdate = true; } } else if (sh && tier < 2) renderer.shadowMap.needsUpdate = true; /* light version: shadows catch up once things stand still */ renderer.render(scene, cam); hands.render(renderer); placeTags(); dirty = false; }
 }
 ctl.addEventListener('start', () => { flyTo = null; view = null; showView(); });
 const ro = new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); poke(); }); ro.observe(stage);
@@ -197,18 +200,15 @@ $('#jobs').onclick = () => { snd.play('tap'); game.begin(); }; $('#manual').oncl
 const MUCK = { Rosa: .85, 'Mr. Chen': .45, Dana: .7, Walt: .5, Priya: .8, Marcus: 1, Kim: .6, Tomas: .95 };
 function recolor(hex, muck = .7) { DIRT.car.value = muck; for (const m of paints(bay)) m.color.set(hex ?? m.userData.paint); for (const [m, k] of hi) if (m.userData.paint !== undefined) k.color.copy(m.color); poke(); }
 const paints = b => b.paints ??= (() => { const s = new Set(); b.root.traverse(o => { const m = o.userData.m || o.material; if (m?.userData.paint !== undefined) s.add(m); }); return [...s]; })();
-function mood(job) { sun.intensity = job ? 2.5 : 3.1; sun.color.set(job ? 0xffdfb0 : 0xfff4e4); rim.intensity = job ? 2.2 : 1.1; scene.environmentIntensity = job ? .5 : .85; renderer.toneMappingExposure = job ? 1.06 : 1.12; poke(); }
+function mood(job) { sun.intensity = job ? 2.5 : 3.1; sun.color.set(job ? 0xffdfb0 : 0xfff4e4); rim.intensity = job ? 2.2 : 1.1; scene.environmentIntensity = job ? .5 : .85; if (sky) sky.intensity = job ? 1.7 : 2.4; renderer.toneMappingExposure = job ? 1.06 : 1.12; poke(); }
 function splash() { if (!game) return; const g = game.info(); $('#sjob').textContent = g.wait ? `${g.wait}'s car is waiting` : 'Customers are waiting'; $('#sfix b').textContent = g.wait ? 'Keep fixing' : 'Fix cars'; $('#sme').innerHTML = `${g.name ? picOf(g.name, g.av) : ico('person', 22)}<span><b></b><small>${g.money}, ${g.rank}</small></span><i>${g.name ? 'Change player' : 'Pick a player'}</i>`; $('#sme b').textContent = g.name || 'Who is playing?'; $('#sav').hidden = !g.name; $('#sav').lastChild.textContent = g.av ? 'Change my avatar' : 'Make my avatar'; signs(g.name); }
 function goHome() { game.pause(); voice.hush(); if (bay?.running) { bay.running = false; snd.stopEngine(); press(); } splash(); $('#splash').hidden = false; }
 $('#home').onclick = () => { snd.play('tap'); goHome(); };
 $('#splash').onclick = e => { const b = e.target.closest('button'); if (!b) return; snd.play('tap'); if (b.id === 'sfix') game.begin(); else if (b.id === 'sfree') { $('#splash').hidden = true; panel(); poke(); } else if (b.id === 'sstore') game.store(); else if (b.id === 'sbook') book.open(); else if (b.id === 'sav') game.dress(); else if (b.id === 'sme') game.who(); };
 const opened = setInterval(() => { if (!bay || !$('#wait').hidden) return; clearInterval(opened); $('#splash').classList.add('ready'); $('#splash').querySelectorAll('.sbox>.sbtn button,#sme,#sav').forEach(b => b.disabled = false); splash(); }, 100);
-/* coming back to the game loads it again (resume.js), then opens the same job or the player's own garage with the newest save */
-const again = () => game.cloud.pull();
-onReturn({ short: again, offline: again, before() { try { sessionStorage.setItem('cw:back', game.active ? 'job' : 'home'); } catch { } }, cover() { voice.hush(); const d = document.createElement('div'); d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:700 26px/1.2 Barlow,Arial,sans-serif'; d.textContent = 'Opening your garage…'; (document.querySelector('dialog[open]') || document.body).append(d); return () => d.remove(); } });
-let came = null; try { came = sessionStorage.getItem('cw:back'); sessionStorage.removeItem('cw:back'); } catch { }
-if (came && game.cloud.name) picking(false), Promise.race([game.cloud.fresh, new Promise(f => setTimeout(f, 5000))]).then(function go() { if (!bay || !$('#wait').hidden || !$('#splash').classList.contains('ready')) return setTimeout(go, 100); if (came === 'job' && !game.active && !$('#splash').hidden && game.info().wait) game.begin(); });
-else game.who();
+/* coming back to the game picks up the newest save and goes on where the player was (resume.js) */
+onReturn(() => game.cloud.pull());
+game.who();
 setTimeout(() => voice.load(), 300);
 document.addEventListener('visibilitychange', () => { if (snd.ctx) document.hidden ? snd.ctx.suspend() : snd.loops.size && snd.wake(); });
 addEventListener('hashchange', () => { const k = location.hash.slice(1); if (SPECS[k] && k !== key) load(k); });
@@ -222,10 +222,10 @@ function sleep() { awake = false; clearInterval(nap); nap = setInterval(() => { 
 function frame(t) { tick(t); if (awake) requestAnimationFrame(frame); }
 function tick(t) {
   if (covered()) { last = t; if (++still > 20) sleep(); return; }
-  const raw = t - last, gentle = level === 1 && t - touchT > 1200 && t - camT > 300; if (raw < (gentle ? 29 : 13)) return;
+  const raw = t - last, gentle = level === 1 && t - touchT > 1200 && t - camT > 300; if (raw < (gentle || LITE ? 29 : 13)) return;
   const drew = renderer.info.render.frame; last = t; step(Math.min(.05, raw / 1000)); if (level) still = 0; else if (++still > 40) return sleep();
   if (renderer.info.render.frame !== drew && raw < 1000) slow = slow * .95 + (gentle ? raw - 14 : raw) * .05;
-  if (slow > 42 && tier < 2 && !document.hidden) { tier++; slow = 0; if (tier === 1) renderer.setPixelRatio(1); else sun.castShadow = false; poke(); }
+  if (slow > 42 && tier < 2 && !document.hidden) { tier++; slow = 0; if (tier === 1) renderer.setPixelRatio(LITE ? .75 : 1); else { sun.castShadow = false; goLite(); } poke(); }
 }
 for (const e of ['pointerdown', 'pointermove', 'wheel', 'touchstart', 'keydown']) addEventListener(e, () => { touchT = performance.now(); wake(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); wake();

@@ -1,5 +1,5 @@
 // The workshop around the car. Built once; it sinks when the car goes up on the lift. Floor is y = 0.
-import { THREE, V, M, box as rbox, cyl as rcyl, lathe, extr, bolt, hose, add, bake, X, Y, Z, soil } from './kit.js';
+import { THREE, V, M, box as rbox, cyl as rcyl, lathe, extr, bolt, hose, add, bake, X, Y, Z, soil, paintIn, LITE } from './kit.js';
 const box = (g, m, w, h, d, p, r, rad = 0) => rbox(g, m, w, h, d, p, r, rad >= .1 ? .05 : 0), cyl = (g, m, r, h, p, r3, r2, seg = 16) => rcyl(g, m, r, h, p, r3, r2, seg);
 const ring = (g, m, r, t, p, r3 = [0, 0, 0]) => add(g, new THREE.TorusGeometry(r, t, 5, 24), m, p, r3);
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i)), std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), F = 'Barlow,Arial';
@@ -84,5 +84,5 @@ export function buildGarage() {
   for (const s of Object.values(sides)) { root.remove(s.g); bake(s.g); finish(s.g); } bake(root); finish(root); for (const s of Object.values(sides)) { root.add(s.g); s.g.traverse(o => o.castShadow = false); } return { root, sides, sign: setSign };
 }
 export function finish(g) { // merge each wall separately so it can hide, then give every surface a light level
-  const v = V(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = .82 + .18 * Math.min(1, v.y / 14); c[i * 3] = k; c[i * 3 + 1] = k; c[i * 3 + 2] = k * .985; } o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); });
+  const v = V(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = .82 + .18 * Math.min(1, v.y / 14); c[i * 3] = k; c[i * 3 + 1] = k; c[i * 3 + 2] = k * .985; } paintIn(o, c); o.receiveShadow = !LITE || !!o.material.map; });
 }

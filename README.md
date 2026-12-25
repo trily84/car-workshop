@@ -21,7 +21,8 @@ A 3D car mechanic game for the browser. Five cars (I4, I6, V6, V8, V12), 52 repa
 | `look.css`, `icons.js` | The look of the game and every icon |
 | `img/` | Landing page and tool pictures, drawn by the scripts in `art/` from the game's own 3D models |
 | `cloud.js` | Sign-in by name, online saves, offline play, joining saves from two devices |
-| `resume.js` | Loads the page again whenever the player comes back to the game, so the newest save and version are always on screen |
+| `resume.js` | Picks up the newest save when the player comes back to the game, without loading the page again |
+| `lite.js` | Light version of the 3D for weak tablets |
 | `sound.js` | Sound effects and the voice player |
 | `say.json`, `say-*.mp3` | Recorded voices. `say.json` finds a clip by a hash of its text, so changed text needs a new recording |
 
@@ -32,3 +33,7 @@ The hourly database backup includes this table. To restore one player: `select b
 ## Older iPads
 
 The family iPad runs iPadOS 16.2, so the game must not need import maps (16.4) or the CSS `light-dark()` function (17.5). Import files by relative path, and use the `--l*` color variables at the top of `index.html`.
+
+## Weak tablets (Kindle Fire)
+
+`lite.js` turns on a light version by itself on Fire tablets, on Android devices with 2 GB of memory or less, and on Android devices that stay slow at the lowest setting. It keeps every part, tap and repair, with fewer triangles, one shared material for most parts, simple reflections and shadows that refresh once things stand still. Open the game with `?lite=1` or `?lite=0` to compare the two on any device. When adding models, use the helpers in `kit.js` and take `THREE` from there, never from the library file, so the light version covers them too.

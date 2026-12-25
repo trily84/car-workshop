@@ -1,9 +1,11 @@
 // Shared modelling kit: materials, geometry helpers and part bookkeeping.
 // Units: 1 = 10 cm. +Y up, +Z front of car, +X driver side (left-hand drive).
-import * as THREE from './lib/three/three.module.min.js';
+import * as THREE0 from './lib/three/three.module.min.js';
+import { LITE, lighten, share, paintOf } from './lite.js';
 import { RoundedBoxGeometry } from './lib/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-export { THREE };
+export const THREE = LITE ? lighten(THREE0) : THREE0;
+export { LITE };
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PI = Math.PI;
 
@@ -42,15 +44,23 @@ function normalTex(cells, oct, k) {
     return [(-dx / l * .5 + .5) * 255, (-dy / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255];
   });
 }
-const castN = normalTex(48, 2, 1.6), fineN = normalTex(96, 1, .9);
-const gn = noise(256, 5, 5);
-const grime = tex(256, i => { const v = Math.min(255, 150 + gn[i] * 52); return [v, v, v]; });
-const dirt = tex(256, i => { const v = Math.min(255, 178 + gn[i] * 42); return [v, v * .985, v * .96]; }, true);
+const castN = LITE ? null : normalTex(48, 2, 1.6), fineN = LITE ? null : normalTex(96, 1, .9);
+const gn = LITE ? null : noise(256, 5, 5);
+const grime = LITE ? null : tex(256, i => { const v = Math.min(255, 150 + gn[i] * 52); return [v, v, v]; });
+const dirt = LITE ? null : tex(256, i => { const v = Math.min(255, 178 + gn[i] * 42); return [v, v * .985, v * .96]; }, true);
 
 const mat = (color, metalness, roughness, o = {}) => new THREE.MeshPhysicalMaterial({ color, metalness, roughness, vertexColors: true, ...o });
 /* ---------- dirt: road mud that climbs from the bottom, dust that settles on top, oily grime in patches ---------- */
 export const DIRT = { car: { value: .8 } }; // how dirty the car on the lift is, 0 to 1
 export function soil(m, o = {}) {
+  if (LITE) { // light version: only the customer's car gets muddy, worked out per corner instead of per pixel
+    if (!o.car) { m.color.multiplyScalar(1 - .28 * (o.oil ?? 0)).lerp(new THREE.Color(.3, .245, .175), .12 * (o.dust ?? 0)); return m; }
+    m.userData.grime = 1; m.customProgramCacheKey = () => 'soil'; m.onBeforeCompile = s => { s.uniforms.gCar = DIRT.car;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vMud; uniform float gCar;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec3 q = position; float w = sin(q.x * 1.7 + q.z * .9) * sin(q.z * 1.3 - q.y * 1.1) * .5 + sin(q.z * 3.7 + q.y * 2.3) * .22, h = clamp((${(o.top ?? 0).toFixed(2)} - q.y + w * 2.4) / ${((o.top ?? 0) - (o.low ?? -4)).toFixed(2)}, 0., 1.); vMud = gCar * clamp(smoothstep(.12, .85, h) * .85 + .16 * clamp(normal.y, 0., 1.) * (.6 + w), 0., .9); }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMud;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .138, .1), vMud);'); };
+    return m;
+  }
   const u = { gMud: { value: o.mud ?? 0 }, gLow: { value: o.low ?? -4 }, gTop: { value: o.top ?? 0 }, gDust: { value: o.dust ?? 0 }, gOil: { value: o.oil ?? 0 }, gScale: { value: o.scale ?? .8 }, gCar: o.car ? DIRT.car : { value: 1 } };
   m.userData.grime = 1; m.customProgramCacheKey = () => 'soil'; m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGr; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGr = position; vUp = normal.y;');
@@ -114,7 +124,7 @@ export function decal(w, h, draw) { // printed label, keeps its own uv
 export function add(g, geo, m, p = [0, 0, 0], r = [0, 0, 0]) {
   const o = new THREE.Mesh(geo, m); o.position.set(...p); o.rotation.set(...r); g.add(o); return o;
 }
-export const box = (g, m, w, h, d, p, r, rad = .06) => add(g, rad <= .025 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, rad <= .05 ? 1 : 3, Math.min(rad, w / 2.01, h / 2.01, d / 2.01)), m, p, r);
+export const box = (g, m, w, h, d, p, r, rad = .06) => add(g, LITE ? rad < .07 || Math.max(w, h, d) < .6 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(rad, w / 2.01, h / 2.01, d / 2.01)) : rad <= .025 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, rad <= .05 ? 1 : 3, Math.min(rad, w / 2.01, h / 2.01, d / 2.01)), m, p, r);
 export const X = [0, 0, PI / 2], Y = [0, 0, 0], Z = [PI / 2, 0, 0]; // cylinder axis directions
 export const cyl = (g, m, r, h, p, r3 = Y, r2 = r, seg = 32) => add(g, new THREE.CylinderGeometry(r2, r, h, seg), m, p, r3);
 export const ring = (g, m, r, t, p, r3 = [0, 0, 0], arc = PI * 2) => add(g, new THREE.TorusGeometry(r, t, 12, 48, arc), m, p, r3);
@@ -131,11 +141,11 @@ export function bolt(g, p, r3 = Y, s = .085, m = M.steel) { // flanged hex bolt,
 export const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p)), false, 'centripetal');
 export function hose(g, m, pts, r, o = {}) { // tube with a radius profile: r may be number or u=>r
   const c = curve(pts), len = c.getLength(), rf = typeof r === 'function' ? r : () => r;
-  const n = o.ribs ? Math.min(420, Math.ceil(len / (o.pitch || .13)) * 6) : Math.max(24, Math.ceil(len * (o.dens || 10)));
-  const seg = o.seg || 18, F = c.computeFrenetFrames(n, false), pos = [], idx = [];
+  const rs = LITE ? 2 : 6, n = o.ribs ? Math.min(LITE ? 90 : 420, Math.ceil(len / (o.pitch || .13)) * rs) : LITE ? Math.max(8, Math.min(60, Math.ceil(len * Math.min(3, o.dens || 10)))) : Math.max(24, Math.ceil(len * (o.dens || 10)));
+  const seg = LITE ? Math.min(o.seg || 18, rf(.5) > .5 ? 12 : rf(.5) > .15 ? 8 : 5) : o.seg || 18, F = c.computeFrenetFrames(n, false), pos = [], idx = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n, P = c.getPointAt(u); let R = rf(u);
-    if (o.ribs && u > .04 && u < .96) R *= [1, 1.07, 1.1, 1.1, 1.07, 1][i % 6];
+    if (o.ribs && u > .04 && u < .96) R *= LITE ? i % 2 ? 1.1 : 1 : [1, 1.07, 1.1, 1.1, 1.07, 1][i % 6];
     for (let j = 0; j <= seg; j++) {
       const a = j / seg * PI * 2, k = Math.cos(a) * (o.flat || 1), s = Math.sin(a);
       pos.push(P.x + R * (k * F.normals[i].x + s * F.binormals[i].x), P.y + R * (k * F.normals[i].y + s * F.binormals[i].y), P.z + R * (k * F.normals[i].z + s * F.binormals[i].z));
@@ -187,6 +197,12 @@ function boxUV(geo) {
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
+function trimGeo(geo) { // a copy without corners that no face uses (panels with openings leave many behind)
+  const q = geo.clone(); if (!q.index) return q; const ix = q.index.array, n = q.attributes.position.count, to = new Int32Array(n).fill(-1), from = [];
+  for (const i of ix) if (to[i] < 0) { to[i] = from.length; from.push(i); } if (from.length === n) return q;
+  for (const [k, a] of Object.entries(q.attributes)) { const w = a.itemSize, d = new Float32Array(from.length * w); from.forEach((f, i) => { for (let j = 0; j < w; j++) d[i * w + j] = a.array[f * w + j]; }); q.setAttribute(k, new THREE.BufferAttribute(d, w)); }
+  q.setIndex(Array.from(ix, i => to[i])); return q;
+}
 export function bake(group) { // merge everything static in a group into one mesh per material
   const movers = []; group.traverse(o => { if (o !== group && o.userData.mover) movers.push(o); });
   const top = movers.filter(m => { let p = m.parent; while (p && p !== group) { if (p.userData.mover) return false; p = p.parent; } return true; });
@@ -196,25 +212,27 @@ export function bake(group) { // merge everything static in a group into one mes
   const inv = group.matrixWorld.clone().invert(), by = new Map();
   group.traverse(o => {
     if (!o.isMesh) return;
-    let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const q = trimGeo(o.geometry), sm = share(o.material, THREE); if (!q.index) q.setIndex(Array.from({ length: q.attributes.position.count }, (_, i) => i)); // corners are shared between faces: far less to store and to draw
     q.applyMatrix4(inv.clone().multiply(o.matrixWorld));
     if (!o.userData.keepUV) boxUV(q);
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
-    if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(q);
+    for (const k of Object.keys(q.attributes)) if (!(k === 'color' && o.material.userData.shared) && (!['position', 'normal', 'uv'].includes(k) || k === 'uv' && LITE && !sm.map && !sm.emissiveMap)) q.deleteAttribute(k);
+    if (sm !== o.material) { const k = paintOf(o.material), c = new Float32Array(q.attributes.position.count * 4); for (let i = 0; i < c.length; i++) c[i] = k[i & 3]; q.setAttribute('color', new THREE.BufferAttribute(c, 4)); }
+    if (!by.has(sm)) by.set(sm, []); by.get(sm).push(q);
   });
   group.clear();
   for (const [m, list] of by) {
-    const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = !m.transparent; o.receiveShadow = true; group.add(o);
+    const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = !m.transparent; o.receiveShadow = !LITE; group.add(o);
   }
   homes.forEach(m => { bake(m); group.add(m); });
 }
+export function paintIn(o, c) { const b = o.material.userData.shared && o.geometry.attributes.color; if (b) { for (let i = 0; i < b.count * 4; i++) if ((i & 3) < 3) b.array[i] *= c[(i >> 2) * 3 + (i & 3)]; b.needsUpdate = true; return; } o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // light level times the part's own color
 export function shade(root) { // darken surfaces deep in the bay, where little light reaches
   root.updateMatrixWorld(true); const v = V();
   root.traverse(o => {
     if (!o.isMesh) return; let q = o; while (q && !q.userData.part && !q.userData.bright) q = q.parent; const bright = q?.userData.bright; // outside panels get full light
     const p = o.geometry.attributes.position, c = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const t = Math.min(1, Math.max(0, (v.y + 2.4) / 5.6)), k = bright ? 1 : .42 + .58 * t * t * (3 - 2 * t); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; }
-    o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    paintIn(o, c);
   });
 }
 export class Bay {
