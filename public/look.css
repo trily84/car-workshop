@@ -85,3 +85,6 @@ em{font-style:normal}.steps em,.tiles em,.chips.col em{position:absolute;right:-
 
 /* eleven cars in the picker: compact on tablets, two rows on phones */
 #jobs,#manual,#home{white-space:nowrap;flex:none}#engines{min-width:0}@media(min-width:621px){#engines button{min-width:0;padding-inline:clamp(5px,.95vw,14px);font-size:clamp(15px,1.55vw,20px)}}@media(max-width:620px){#engines{flex-wrap:wrap}#engines button{flex:1 0 15%;min-height:36px;font-size:18px}}
+
+/* motorcycles */
+#engines .bike1{margin-left:8px;position:relative}#engines .bike1::before{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:2px;background:var(--line)}.moto.job #hood{display:none}#bpage .fits{color:var(--soft);font-weight:600;margin:0 0 6px}

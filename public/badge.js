@@ -1,6 +1,6 @@
 // The car makes invented for this game, and their badges. Used on the cars and next to their names on screen.
 import { THREE, V, extr } from './kit.js';
-export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro', m4: 'Kitsuro', m6: 'Haneul', x12: 'Velastro' };
+export const MAKES = { i4: 'Kitsuro', v6: 'Kitsuro', v8: 'Kitsuro', i6: 'Nordhawk', v12: 'Nordhawk', s8: 'Stormridge', s12: 'Velastro', p8: 'Ironvale', p6: 'Kitsuro', m4: 'Kitsuro', m6: 'Haneul', x12: 'Velastro', b4: 'Tombori', b2: 'Broadhorn', b1: 'Velastro' };
 const mir = p => [...p, ...p.slice().reverse().filter(q => q[0]).map(q => [-q[0], q[1]])]; // right half, top to bottom, then mirrored
 const ART = {
   Nordhawk: { rim: mir([[0, 1.06], [.5, .96], [.96, .98], [.94, .1], [.7, -.55], [0, -1.12]]), enamel: 0x7c1f24, css: '#8f2329',
@@ -13,6 +13,10 @@ const ART = {
     marks: [[[-.95, .34], [-.5, .42], [.82, .42], [.82, .2], [.4, .08], [.26, -.16], [.52, -.36], [.52, -.52], [-.5, -.52], [-.5, -.36], [-.24, -.16], [-.3, .06], [-.6, .16]]] }, // an anvil
   Haneul: { rim: mir([[0, 1.0], [.55, .92], [1.0, .55], [1.15, 0], [1.0, -.55], [.55, -.92], [0, -1.0]]), enamel: 0x7a2f45, css: '#8a3650',
     marks: [mir([[0, .76], [.52, .22], [0, -.36]]), [[-.08, -.36], [.08, -.36], [.3, -.6], [.16, -.78], [.02, -.62], [-.14, -.8], [-.28, -.66]]], holes: [Array.from({ length: 14 }, (_, i) => [Math.sin(i * Math.PI / 7) * .17, .2 + Math.cos(i * Math.PI / 7) * .17])] }, // a kite
+  Tombori: { rim: mir([[0, 1.1], [.78, .78], [1.1, 0], [.78, -.78], [0, -1.1]]), enamel: 0x141618, css: '#1a1d20',
+    marks: [mir([[0, .72], [.1, .62], [.12, .44], [.06, .3], [.09, -.1], [.04, -.78], [0, -.82]]), [[.14, .3], [.9, .5], [.94, .32], [.7, .16], [.14, .12]], [[-.14, .3], [-.14, .12], [-.7, .16], [-.94, .32], [-.9, .5]], [[.14, .04], [.72, -.06], [.7, -.26], [.44, -.34], [.14, -.1]], [[-.14, .04], [-.14, -.1], [-.44, -.34], [-.7, -.26], [-.72, -.06]]] }, // a dragonfly
+  Broadhorn: { rim: Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4 + Math.PI / 8) * 1.12, Math.cos(i * Math.PI / 4 + Math.PI / 8) * 1.12]), enamel: 0x5a2a12, css: '#6b3416',
+    marks: [mir([[0, .3], [.2, .32], [.5, .3], [.78, .5], [.86, .74], [.96, .42], [.8, .12], [.42, .04], [.3, -.02], [.24, -.44], [.12, -.72], [0, -.76]])] }, // a longhorn's head
   Velastro: { rim: [[0, 1.12], [1.3, .3], [.82, -.92], [-.82, -.92], [-1.3, .3]], enamel: 0x1b6f8e, css: '#1f7a9b',
     marks: [[[.42, .62], [.52, .24], [.88, .16], [.54, -.02], [.5, -.4], [.28, -.1], [-.86, -.62], [.02, .1], [.0, .14], [.3, .26]]] } // a comet
 };
