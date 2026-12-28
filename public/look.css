@@ -88,3 +88,6 @@ em{font-style:normal}.steps em,.tiles em,.chips.col em{position:absolute;right:-
 
 /* motorcycles */
 #engines .bike1{margin-left:8px;position:relative}#engines .bike1::before{content:"";position:absolute;left:-5px;top:8px;bottom:8px;width:2px;background:var(--line)}.moto.job #hood{display:none}#bpage .fits{color:var(--soft);font-weight:600;margin:0 0 6px}
+
+/* semi trucks */
+#views .rigv{display:none}.rig #views .rigv{display:inline-flex}

@@ -34,6 +34,9 @@ export const ENG = {
   v12: { order: V12, bank: half(6), bg: .95, bd: .001, idle: 620, top: 6400, pipe: 6.4, echo: .3, res: [[118, .9], [240, .9], [500, .6], [1100, .3]], bright: 1900, lump: .015, drive: 1.9, rasp: .08, vol: .7, up: 3.8, down: 2.4 }, // silk
   s12: { order: V12, bank: half(6), bg: .92, bd: .0009, idle: 880, top: 8000, pipe: 3.6, echo: .46, res: [[165, .8], [340, 1], [780, 1], [1750, .65]], bright: 5200, lump: .04, drive: 2.7, rasp: .24, pops: 6, vol: 1.2, up: 5.4, down: 2.9 }, // clean, rising howl
   x12: { order: [1, 12, 4, 9, 2, 11, 6, 7, 3, 10, 5, 8], bank: half(6), bg: .8, bd: .0017, idle: 950, top: 8500, pipe: 4.4, echo: .58, res: [[108, 1.1], [236, 1.1], [610, 1.1], [1420, 1], [2900, .6]], bright: 7200, lump: .15, drive: 4, rasp: .5, pops: 14, limiter: 1, vol: 1.5, up: 6.2, down: 3 }, // raw, tearing scream with crackles
+  // semi trucks: slow, heavy diesels. clat: the knock of fuel lighting by itself
+  r15: { order: [1, 5, 3, 6, 2, 4], bank: one, idle: 600, top: 2100, pipe: 15, echo: .58, res: [[42, 1.5], [84, 1.5], [168, 1], [340, .5]], bright: 1300, lump: .12, drive: 3.6, rasp: .1, clat: .34, turbo: .16, vol: 1.5, up: 2, down: 1.5 }, // two open stacks
+  r13: { order: [1, 5, 3, 6, 2, 4], bank: one, idle: 600, top: 2000, pipe: 17, echo: .42, res: [[46, 1.3], [92, 1.2], [190, .8], [380, .4]], bright: 900, lump: .08, drive: 2.6, rasp: .05, clat: .26, turbo: .2, vol: 1.05, up: 2, down: 1.5 }, // quieter, more turbo whistle
   // motorcycles. deg: crank degrees to the next bang, when the bangs are not evenly spaced
   b4: { order: [1, 2, 4, 3], bank: one, idle: 1250, top: 13500, pipe: 3, echo: .46, res: [[190, .9], [410, 1], [980, 1], [2300, .7]], bright: 6800, lump: .07, drive: 2.9, rasp: .32, pops: 5, limiter: 1, vol: 1.05, up: 7.5, down: 3.6 }, // a rising scream
   b2: { order: [1, 2], deg: [315, 405], bank: half(1), bg: .82, bd: .003, idle: 780, top: 5400, pipe: 8.5, echo: .5, res: [[64, 1.4], [128, 1.2], [270, .9], [620, .4]], bright: 1900, lump: .2, drive: 3.8, rasp: .16, pops: 5, vol: 1.45, up: 4, down: 2.3 }, // potato-potato: two bangs close together, then a gap
@@ -54,6 +57,7 @@ export function engine(key = 'i6', fault = 'normal', rpm = 0, len = 1.5) { // on
   { const x = filt(filt(o, 'hp', Math.min(48, rpm / 16), .7, true), 'lp', e.bright * (.6 + .6 * hot), .6, true), mid = filt(x, 'hp', 240, .6, true), low = filt(x, 'lp', 240, .7, true), deep = clamp(1.25 - e.bright / 6000, .45, 1.1); level(low, .13 * deep, 2); level(mid, .13, 2); map(o, (v, q, i) => low[i] + mid[i]); } // enough middle for small tablet speakers, enough bottom for real ones
   if (loud) { const x = mix(ex[0].slice(), ex[1]); mix(o, filt(x, 'bp', 620, .6, true), 2.4); mix(o, map(filt(map(new Float32Array(N), nz), 'bp', 950, .6, true), (v, q, i) => v * env[i]), 1.1); map(o, v => Math.tanh(v * 2.2)); }
   const air = new Float32Array(N), soft = Math.min(1, e.vol); map(air, nz); mix(o, filt(map(filt(air, 'bp', 620 + 500 * load, .7, true), (v, q, i) => v * (.35 + env[i])), 'lp', 1800 + 1500 * load, .7, true), .24); mix(o, filt(mech, 'bp', 2600, 1.3, true), .5 * (.5 + .5 * soft) * (1 - .6 * load)); level(o, .15);
+  if (e.clat) { const x = new Float32Array(N); for (const v of ev) if (!v.miss) put(x, v.t + rr(-2e-4, 4e-4), mix(hit(.022, 1750, 210, 1.4), ping(.03, [940, 2350, 3700], 170), .5), v.a * rr(.75, 1.1)); level(x, .15, 2); mix(o, x, e.clat * (1 - .45 * load)); }
   if (e.turbo && load) mix(o, level(map(new Float32Array(N), (_, q, i) => Math.sin(PI2 * Math.round((5200 + 2600 * load) * N / R) * i / N) * (1 + .3 * nz())), .15, 2), e.turbo * load);
   const add = (x, r) => mix(o, level(x, r, 2)), slowed = Math.min(1, e.idle * 2.4 / rpm), rev = (h, i) => { const u = i / N; return PI2 * Math.round(h * slowed * C * 2) * u; }; // rev(h): h cycles per crank turn, locked to the loop
   const fresh = () => new Float32Array(N);
@@ -113,6 +117,7 @@ export const SFX = {
   lightswitch: ['Light switch', 'Body and lights', 0, () => { seed = 42; return top(seq(.16, [[0, click()], [.05, relay(), .6]]), .55); }],
   blinker: ['Turn signal', 'Body and lights', 1, () => { seed = 43; return top(seq(.72, [[.02, click()], [.38, mix(hit(.03, 1700, 280, 1.5), ping(.05, [650, 1500], 160), .7), .8]]), .5); }],
   horn: ['Horn', 'Body and lights', 0, () => fade(level(mix(wave(.7, 415, [1, .8, .7, .5, .4, .25]), wave(.7, 522, [1, .8, .7, .5, .4, .25])), .17), .012, .05)],
+  airhorn: ['Truck air horn', 'Body and lights', 0, () => fade(level(mix(mix(wave(1.5, 233, [1, .9, .85, .7, .6, .45, .3, .2]), wave(1.5, 294, [1, .9, .8, .7, .5, .4, .3])), filt(noise(1.5), 'bp', 1500, .6), .18), .2), .05, .16)],
   hoodopen: ['Hood opens', 'Body and lights', 0, () => { seed = 44; const cr = map(filt(wave(.7, t => 210 + 90 * t + 14 * Math.sin(PI2 * 17 * t), [1, .8, .7, .6, .5]), 'bp', 900, 1.5), (v, t) => v * (.4 + .6 * (Math.sin(PI2 * 31 * t) > .1)) * Math.sin(Math.PI * t / .7)); return top(seq(1.35, [[0, click()], [.02, ping(.2, [340, 900], 30), .7], [.2, cr, .35], [.35, map(filt(noise(.9), 'bp', 2600, .7), (v, t) => v * Math.sin(Math.PI * t / .9)), .35], [1.2, thud(130, .1, 40), .4]]), .75); }],
   hoodclose: ['Hood closes', 'Body and lights', 0, () => { seed = 45; return top(seq(.8, [[0, map(filt(noise(.25), 'bp', 700, .6), (v, t) => v * t * 4), .4], [.25, thud(70, .4, 15), 1.7], [.25, hit(.1, 500, 35, .7), 1.5], [.262, ping(.3, [230, 520, 1180], 26), .5], [.3, click(), .8]]), .9); }],
   ratchet: ['Ratchet', 'Tools', 0, () => { seed = 51; const o = buf(1.5); for (let k = 0; k < 3; k++) { for (let i = 0; i < 9; i++) mix(o, mix(hit(.014, 3300, 420, 2), ping(.03, [2100, 3700], 230), .6), rr(.7, 1), k * .5 + i * .024); mix(o, filt(hit(.16, 480, 14), 'lp', 900), .45, k * .5 + .26); } return top(o, .6); }],
@@ -199,7 +204,7 @@ export class Voice {
   pack(p) { return this.packs[p] ??= fetch(p + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete this.packs[p]; return null; }); }
   load(...names) { return this.index().then(x => x && Promise.all((names.length ? names : ['say-said', 'say-game', 'say-names']).filter(n => x.p.includes(n)).map(n => this.pack(n)))); }
   static key(t) { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(t)) { h ^= c; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
-  say(...ids) { return this.run(ids.map(i => ['#' + i, ''])); }
+  say(...ids) { return this.run(ids.map(i => ['#' + i, this.words?.(i) || ''])); } // words: spoken by the device when there is no recording
   read(...texts) { return this.run(texts.map(t => [Voice.key(t), t])); }
   async run(list) { // resolves true if everything asked for was heard; a new call cuts off the old one
     this.hush(); if (this.snd.muted) return false; this.snd.wake(); this.unlock(); const me = this.turn = {}, live = () => this.turn === me; let ok = true;

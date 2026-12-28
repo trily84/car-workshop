@@ -2,7 +2,7 @@
 import { JOBS, GROUPS, fixOf } from './jobs.js';
 import { spk, para, pic } from './game.js';
 import { ico } from './icons.js';
-const LV = ['', 'Easy', 'Medium', 'Expert'], E = { i4: 'I4', i6: 'I6', v6: 'V6', v8: 'V8', v12: 'V12', s8: 'GT8', s12: 'GT12', p8: 'T8', p6: 'T6', m4: 'MV4', m6: 'MV6', x12: 'X12', b4: 'SB4', b2: 'CR2', b1: 'DB1' }, on = (j, k) => j.cars.split(' ').includes(k);
+const LV = ['', 'Easy', 'Medium', 'Expert'], E = { i4: 'I4', i6: 'I6', v6: 'V6', v8: 'V8', v12: 'V12', s8: 'GT8', s12: 'GT12', p8: 'T8', p6: 'T6', m4: 'MV4', m6: 'MV6', x12: 'X12', b4: 'SB4', b2: 'CR2', b1: 'DB1', r15: 'BR15', r13: 'BR13' }, on = (j, k) => j.cars.split(' ').includes(k);
 const text = Object.fromEntries(JOBS.map(j => [j.id, [j.name, j.says, j.group, j.cause, j.fix, j.tools, j.clues, j.tests, j.parts].flat(3).join(' ').toLowerCase()]));
 export const jobsFor = (part, key) => JOBS.filter(j => on(j, key) && fixOf(j, key).some(f => f.replace(/\d+$/, '') === part));
 export function makeBook({ snd, voice, engine, showPart, onOpen }) {
@@ -30,5 +30,5 @@ export function makeBook({ snd, voice, engine, showPart, onOpen }) {
   });
   for (const i of ['bq', 'bg', 'be']) $('#' + i).addEventListener('input', () => { d.classList.remove('open1'); list(); });
   d.addEventListener('close', quiet);
-  return { open(id) { onOpen(); $('#bclose').textContent = document.body.classList.contains('job') ? 'Back to the job' : 'Close'; if (id && !on(JOBS.find(j => j.id === id), engine())) $('#be').checked = false; if (id) { $('#bq').value = ''; $('#bg').value = ''; } list(); if (id) page(id); else if (!cur) { page(JOBS.find(j => on(j, engine())).id); d.classList.remove('open1'); } if (!d.open) d.showModal(); $('#blist [aria-current=true]')?.scrollIntoView({ block: 'nearest' }); } };
+  return { open(id) { onOpen(); $('#bclose').textContent = document.body.classList.contains('job') ? 'Back to the job' : 'Close'; if (id && !on(JOBS.find(j => j.id === id), engine())) $('#be').checked = false; if (!JOBS.some(j => on(j, engine()))) $('#be').checked = false; if (id) { $('#bq').value = ''; $('#bg').value = ''; } list(); if (id) page(id); else if (!cur) { page((JOBS.find(j => on(j, engine())) || JOBS[0]).id); d.classList.remove('open1'); } if (!d.open) d.showModal(); $('#blist [aria-current=true]')?.scrollIntoView({ block: 'nearest' }); } };
 }

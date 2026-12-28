@@ -1,10 +1,11 @@
-// Twelve cars and three motorcycles. For the cars: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
+// Twelve cars, three motorcycles and two semi trucks. For the cars: body shell, cooling, electrics, brakes, ducting and wiring around each engine.
 import { THREE, V, M, box, cyl, ring, lathe, extr, bolt, hose, connector, add, decal, curve, Bay, X, Y, Z, soil, bake } from './kit.js';
 import { buildEngine } from './engine.js';
 import { buildWiring } from './wiring.js';
 import { buildFront } from './body.js';
 import { buildMid, EZ } from './mid.js';
 import { buildMoto } from './moto.js';
+import { buildTruck } from './truck.js';
 const PI = Math.PI, each = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const paint = color => new THREE.MeshPhysicalMaterial({ color, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .06, vertexColors: true }), tint = m => (m.userData.paint = m.color.getHex(), soil(m, { car: 1, mud: 1, low: -4.6, top: 2.7, dust: .42, scale: .55 }));
 
@@ -42,6 +43,11 @@ SPECS.b4 = { name: 'SB4', full: '1.0L inline-four sport bike', style: 'Japanese 
 SPECS.b2 = { name: 'CR2', full: '1.9L V-twin cruiser', style: 'American cruiser, Harley-Davidson-style', angle: '45° between cylinders, cooled by air', order: [1, 2], inj: 'Fuel injection, belt drive', paint: 0x5c0710, moto: 1 };
 SPECS.b1 = { name: 'DB1', full: '450 single dirt bike', style: 'Italian motocross bike, Ducati-style', angle: 'One cylinder, almost upright', order: [1], inj: 'Fuel injection, chain drive', paint: 0xb80a0c, moto: 1 };
 
+// two semi trucks with a sleeper, built in truck.js
+const RIG = { rig: 1, turbo: 1, order: [1, 5, 3, 6, 2, 4], inj: 'Diesel, no spark plugs', angle: 'Six in a row, front to back' };
+SPECS.r15 = { ...RIG, name: 'BR15', full: '15L diesel long-hood truck', style: 'Classic American semi, Peterbilt 389-style', long: 1, eng2: '15L', paint: 0x14306b, enginePaint: 0xb01712, wood: 1, inside: [0x4a3428, 0xb39a7c, 0x3b2417, 0x6b1f22] };
+SPECS.r13 = { ...RIG, name: 'BR13', full: '13L diesel aero truck', style: 'Modern highway semi, Volvo VNL-style', eng2: '13L', paint: 0x8e1117, enginePaint: 0x3f6f52, inside: [0x34383d, 0x8b8f92, 0x24272b, 0x2d4a63] };
+
 function shell(bay, c) { // painted body: one smooth surface swept around the bay opening
   const T = c.truck || c.van, up = T?.up || 0, R = bay.root, P = tint(paint(c.paint)), F = c.front + .75, W = 5.55, back = -4.9, tz = c.ry ? -2.7 : -2.0, fall = bay.fall = z => { if (!T?.drop) return 0; const t = Math.max(0, Math.min(1, (z + 4.5) / (F + 5.5))); return T.drop * t * t * (3 - 2 * t); };
   bay.part(R, 'body', 'body', [0, 0, 0], g => {
@@ -63,7 +69,7 @@ function shell(bay, c) { // painted body: one smooth surface swept around the ba
 }
 
 export function buildBay(key) {
-  const c = SPECS[key], bay = new Bay(key), R = bay.root, E = new THREE.Group(); bay.spec = c; if (c.moto) return buildMoto(bay, c);
+  const c = SPECS[key], bay = new Bay(key), R = bay.root, E = new THREE.Group(); bay.spec = c; if (c.moto) return buildMoto(bay, c); if (c.rig) return buildTruck(bay, c);
   E.position.set(...c.pos); E.rotation.y = c.turn ?? c.ry; R.add(E); R.updateMatrixWorld(true);
   c.exh = c.turbo ? 'turbo' : 'exhaust';
   const G = buildEngine(bay, E, c), W = p => E.localToWorld(V(...p)).toArray(), P = (id, sys, ex, f, o) => bay.part(R, id, sys, ex, f, o);
