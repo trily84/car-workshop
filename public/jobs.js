@@ -2,9 +2,10 @@
 // says: what the customer reports. sounds: ids in sound.js. clues: [view, what is there]. tests: [test, result that proves it]. trap: the tempting wrong guess.
 // fix: part ids on the 3D models. cars: which engines it can appear on. parts: [item, price]. pay: labor earned.
 import { BIKEJOBS } from './motojobs.js';
+import { TRUCKJOBS } from './truckjobs.js';
 export const NOTE = 'cars: which models a repair can appear on';
 export const PEOPLE = { Rosa: 'Delivery driver', 'Mr. Chen': 'Teacher', Dana: 'Nurse', Walt: 'Retired pilot', Priya: 'Student', Marcus: 'Soccer coach', Kim: 'Photographer', Tomas: 'Baker' };
-export const GROUPS = ['Starting and charging', 'Ignition and sensors', 'Fuel and air', 'Exhaust', 'Cooling', 'Belts and oil', 'Brakes and wheels', 'Steering and suspension', 'Lights and body', 'Motorcycles'];
+export const GROUPS = ['Starting and charging', 'Ignition and sensors', 'Fuel and air', 'Exhaust', 'Cooling', 'Belts and oil', 'Brakes and wheels', 'Steering and suspension', 'Lights and body', 'Motorcycles', 'Semi trucks'];
 const all = 'i4 i6 v6 v8 v12', J = (group, level, id, name, o) => ({ id, name, group: GROUPS[group], level, cars: all, ...o });
 export const JOBS = [
 J(0, 1, 'battery', 'Worn-out battery', { who: 'Rosa', says: 'I turn the key and it just goes click, click, click.', sounds: ['rapidclick'], fix: ['battery'], cars: 'i4 v6 v8',
@@ -227,5 +228,5 @@ J(8, 1, 'washer', 'Washers do not spray', { who: 'Dana', says: 'The windshield w
   steps: [['Listen for the pump', 'Hum or silence? That tells you a lot.'], ['Follow the hose from tank to nozzle', 'Look for wet spots.'], ['Push it back on and add a clip', 'Warm water softens a stiff hose.'], ['Clear the nozzles with a pin', 'Gently.'], ['Spray', 'Aim for the middle of the glass.']] })
 ];
 for (const j of JOBS) j.cars = j.cars.split(' ').flatMap(k => ({ i4: ['i4', 'm4', ...(j.id === 'axle' ? ['m6'] : [])], v6: ['v6', 'p6', ...(j.id === 'ujoint' ? [] : ['m6'])], v8: ['v8', 's8', 'p8'], v12: ['v12', 's12', 'x12'] })[k] || [k]).join(' ');
-JOBS.push(...BIKEJOBS); // the motorcycles have a chapter of their own
+JOBS.push(...BIKEJOBS, ...TRUCKJOBS); // the motorcycles and the trucks have chapters of their own
 export const fixOf = (j, car) => j['fix' + car] || j.fix;

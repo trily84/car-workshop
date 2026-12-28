@@ -1,6 +1,6 @@
 # Car Mechanic Garage
 
-A 3D car mechanic game for the browser. Twelve cars, three motorcycles and two semi trucks (I4, I6, V6, V8, V12, the GT8 and GT12 sports cars, and the T8 and T6 four-door pickups, the MV4 and MV6 minivans, and the mid-engine X12 supercar, the SB4 sport bike, the CR2 cruiser the DB1 dirt bike, and the BR15 long-hood and BR13 aero semi trucks with sleepers), 75 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
+A 3D car mechanic game for the browser. Twelve cars, three motorcycles and two semi trucks (I4, I6, V6, V8, V12, the GT8 and GT12 sports cars, and the T8 and T6 four-door pickups, the MV4 and MV6 minivans, and the mid-engine X12 supercar, the SB4 sport bike, the CR2 cruiser the DB1 dirt bike, and the BR15 long-hood and BR13 aero semi trucks with sleepers), 105 repairs, customers, a tool shop, wiring for the whole car and read-aloud on every paragraph.
 
 - `public/` is the whole site. There is no build step; Netlify serves it as it is.
 - `public/guide.html` is the repair guide for grown-ups.
@@ -16,7 +16,7 @@ A 3D car mechanic game for the browser. Twelve cars, three motorcycles and two s
 | `engine.js`, `bay.js`, `body.js`, `rear.js`, `cabin.js`, `garage.js`, `kit.js` | 3D models |
 | `mid.js`, `cockpit.js` | The mid-engine car: its body, layout and own part descriptions (`MIDINFO`), and its dashboard |
 | `moto.js`, `motokit.js`, `mototext.js`, `motojobs.js` | The motorcycles: the three models, the shapes they share, their part descriptions and wiring, and their repairs. A step's hands-on work is set by `MARKS` in `motojobs.js` |
-| `truck.js`, `truckkit.js`, `diesel.js`, `truckcab.js`, `trucktext.js` | The semi trucks: the two bodies, the shapes they share, the engines and gearboxes, the cab and bed, and their part descriptions and wiring. `reflect` in `truck.js` photographs the garage once so the chrome mirrors it. No repairs yet, so customers do not bring trucks; their words have no recordings yet and are read by the device's own voice |
+| `truck.js`, `truckkit.js`, `diesel.js`, `truckcab.js`, `trucktext.js` | The semi trucks: the two bodies, the shapes they share, the engines and gearboxes, the cab and bed, and their part descriptions and wiring. `reflect` in `truck.js` photographs the garage once so the chrome mirrors it. `truckjobs.js` holds their 30 diesel repairs (batteries, fuel, air brakes, turbo, EGR, exhaust filter, DEF and so on); the repairs and their words have no recordings yet and are read by the device's own voice |
 | `hands.js` | Repair work done on the car: wrench, torque wrench, brush, jug, plugs, lift and so on |
 | `players.js` | First screen: list of players, avatar maker |
 | `faces.js`, `badge.js` | Customer portraits and player avatars, and the badges of the made-up car makes |
